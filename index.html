@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0B0B0F">
-<title>Sleeve</title>
+<title>Muzikinis</title>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{--ink:#0B0B0F;--paper:#E8E4DA;--amber:#E9B44C;--dust:#8A8578;--line:#26262F}
@@ -51,7 +51,7 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 <body>
 
 <main id="play">
-  <div class="eyebrow" id="deck">Sleeve</div>
+  <div class="eyebrow" id="deck">Muzikinis</div>
   <div class="stage" id="stage">
     <div id="yt"></div>
     <div class="lid"><div class="groove"></div></div>
@@ -207,7 +207,7 @@ if (!isBuild) {
   function playTrack(code){
     if (/^\d+$/.test(code)) code = 'muzikinis' + code;   // ?t=62 still means edition 1
     const c = String(code).match(/^(muzikinis|muz2dalis)(\d+)$/i);
-    if (!c) { deck.textContent = 'Sleeve'; status.textContent = 'Not a game card'; return; }
+    if (!c) { deck.textContent = 'Muzikinis'; status.textContent = 'Not a game card'; return; }
     const id = c[2] + (c[1].toLowerCase() === 'muz2dalis' ? ' \u00b7 Part 2' : '');
     deck.textContent = 'Card ' + id;
     const song = SONGS[c[1].toLowerCase()][Number(c[2]) - 1];
