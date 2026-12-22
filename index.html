@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0B0B0F">
+<title>Sleeve</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0B0B0F;--paper:#E8E4DA;--amber:#E9B44C;--dust:#8A8578;--line:#26262F}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--ink);color:var(--paper);font-family:"IBM Plex Mono",ui-monospace,monospace;-webkit-font-smoothing:antialiased;overscroll-behavior:none}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+.eyebrow{font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:var(--dust)}
+
+#play{display:none;min-height:100dvh;flex-direction:column;padding:28px 22px calc(28px + env(safe-area-inset-bottom))}
+#play.on{display:flex}
+.stage{position:relative;flex:1;margin:26px 0;border-radius:2px;overflow:hidden;background:#111117;display:grid;place-items:center;isolation:isolate}
+#yt{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+#yt iframe{width:100%;height:100%;border:0}
+.lid{position:absolute;inset:0;z-index:2;background:repeating-linear-gradient(115deg,#111117 0 9px,#0D0D12 9px 18px);display:grid;place-items:center}
+.groove{width:min(62vw,240px);aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(circle,var(--amber) 0 8%,transparent 8.5%),repeating-radial-gradient(circle,#1C1C24 0 2px,#0E0E13 2px 5px);
+  box-shadow:0 0 0 1px #22222C;animation:spin 3.6s linear infinite;animation-play-state:paused}
+.playing .groove{animation-play-state:running}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.groove{animation:none}}
+.status{position:absolute;bottom:18px;font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:var(--dust);z-index:3;text-align:center;padding:0 20px}
+
+#reader{position:absolute;inset:0;z-index:5;display:none}
+#reader.on{display:block}
+#reader video{width:100%!important;height:100%!important;object-fit:cover}
+.reticle{position:absolute;inset:0;z-index:6;display:none;place-items:center;pointer-events:none}
+.reticle.on{display:grid}
+.reticle::after{content:"";width:min(64vw,260px);aspect-ratio:1;border:2px solid var(--amber);border-radius:6px;box-shadow:0 0 0 100vmax rgba(11,11,15,.55)}
+
+.transport{display:flex;gap:12px}
+.btn{flex:1;padding:20px;border:1px solid var(--line);border-radius:2px;font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:800;font-size:17px;transition:background .15s}
+.btn:active{background:#15151C}
+.btn--go{background:var(--amber);color:var(--ink);border-color:var(--amber)}
+.btn:disabled{opacity:.35}
+</style>
+</head>
+<body>
+
+<main id="play">
+  <div class="eyebrow" id="deck">Sleeve</div>
+  <div class="stage" id="stage">
+    <div id="yt"></div>
+    <div class="lid"><div class="groove"></div></div>
+    <div id="reader"></div>
+    <div class="reticle" id="reticle"></div>
+    <div class="status" id="status">Tap scan</div>
+  </div>
+  <div class="transport">
+    <button class="btn btn--go" id="scan">Scan</button>
+    <button class="btn" id="toggle" disabled>Pause</button>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script>
+// Every card's YouTube video, in card order (first = card 1). @N = start N seconds in.
+// To fix a dead card, replace its 11-character YouTube code.
+const SONGS = {
+muzikinis: `vwpAhjMj_ng wvtnHJIkLiw AGy4Z4lXNZA F-xhIeMjJWw 7lPuMp9aiLg@26 HuJkpB22Rjo o7HN_KgyNio@18 7fonhorB54Y@8 e1muYDjZq24@15 IIk42xeuNAk
+o10h_7xOEnU@41 3kC5pn6AeyQ OLKEjtDyLtM@18 ZKl7tlnUgYQ LDMO0att8u4 FPQUEVMcBZM d8pMAVPuQlE QpofXByC-FQ xY3NoOK3nps YWBFgQ9oiO8
+GA0MhpDfCNw SinbevyfA0E@1620 LAKr8spEVck wLj1QzaU9Lc 5BRi-kkoUMk 7cluD0Y3FhU ysfJB_j_I0o oc_AHRHfhN0 M5TLiOd5WpY __2JvctF76Y@48
+ZX1h-HrbSHE hGoee075xjM B-qyFmCbY0o@51 9kFMib8QbXg 9QOeNvFnzXA oN7HftS9ywY c9MgHcV6aBI RGsmg8k1i8U TMuozYPpIIU d8WPv-FjcD0
+qhkxqU-8yq0 K1EesZH0SkE Ne_e-YDZphE dPstRLSxXgA iI2fOwcdq6c Ml-fMge6e7k ZFKWlFdPayE -lR1VfG8bPA TtQlAC7vdAc@37 StW1q5YmerA
+Wpv1KddmYyE Us-VQUCCvj4@11 Cs6Xfd8JsEs zOAhjWwEyO0 fWl_H1-ViHg eOS-eXdt5mw NB-1juMv1RY pN5Y8r7-_WA@6 47LnGFvxFCk PSd9Jh_8_k8
+aHp_QFGU6Sg@29 aZ2ldQBZJhw bN5x2_x8pls@77 BRSaCb2v4SI@29 x7kH6P2uxz0 vt1CrGPD48c Bubt8Qa2U6Q Sbzil2f10RA FBSu_RMO1LY BpDOAIk8hI0@42
+TlewFZu50OI GN8uv5E16Tg@20 Gd3XVYtlOLY@20 1AaDYZYyL8M KpvxDVW6ueQ uzoQkJt7nw8@30 fw7-ObwFeMo@19 l9A6EsstOUw@14 JL9eqtJtGVE YT_w1nf8b9M
+UJj3saApQ7w ar1dsTGO18Q Kd9ka37nnpI k6ugeo3immw VocVtXXR9TA BqmAs13D-Zo G_Ue3qrqfEI vTBhT5mYoec SUXPM3Lxfk8 w9KOiPUJAEo
+EFxW25GC7Xg 46p-L0_tJ1w gh3RFCrpi4U gOuj-XwZggQ w1rzoaFLnwg HbVNYPrdU_4 ds90OhOGpnY PofSYasg9gI@30 hhtyoXHebPs g0mt9yW0SAU
+qw-iVShBSgQ@30 hKmsPS_KdC4@321 twFkcpPBqMc uE5qE30N9dc kGfReZkfN98@28 a5CLhelRh30 2LlMPf4oK9k iwwyMNJ1WwI NF1NZG5NJVc@31 27ChZB9GuKw@29
+awJeVbXLM1g Wg0FpopUIKg@14 V6oreVXfFiY gmpDTVSWO4M ePrl5wMPbfM mEBHGSNGz94 rf0wAVFsMb4 pnQ7WGn5fto _Zf11P7sDvU BedvVQGBt38@33
+EB6M1Oxr-k0 k3QaokiP_ZY rSvMT1fO6so qTpZ5Bp6SVg Pocu737i2bo w5HdRh11eF4 ayyXyJ0rYO4 AeD9f7TuMc8 XY0dgI5-q0o 0qmqu7zbKwI@1089
+KqUYpe2jKVM@39 CHIXhpDv16g tpc6QR1li_g fLJSfmHG7mg q83c2s6B_7c XEpnqz_euo4 v9AReuLXhPU MGiBvZ7U4zU@35 tSiBXxYBoE4 ByZ3OT2I9j4@42
+ey20SvM-U0I rsVRlKeigCg AAt9-eJ2lWE 38Nm3lvup48 iIE1UsqT7Og sluRDeX9H-A B49kF3W4ouY VeEWQ5dT8bc 7UeUoB9WpFg gJnGM1PWzKg
+8NS4X7eIf5o upucEgwjiJs rCXWSgS2XH4 mKYN9iZ2TaQ@28 oCuZ4vUWwsM TpgFj4szwko VoA3_aSYRQQ mt3pV2uFR2M bveBs_w1ESo xkt2IOR5_6w
+kV4SiPWrW0Y 1qmg6H-H8e0 _R4CXgk3Pic L69erfRzrz8 N9l_fetYA3I 2PxsEdmcv1U iAoWnNKUFuI 3t3l77DqLuE mct9i705Gcg 5apWEDs4ZOY
+-h1gpgPXTIA ENradsK36HQ 4FYt4BBOCRM sptXyhEAHek ThU_Qur_nFs H_HFOtrOr6Y h--x6xNlPYY@23 V9Sck3Nuey0@3 RxP4RXGJPvw jwGLI0y_9CU
+Qcv6ZjVIN80 cj69ir43HIs 1-B0W_C7-XY xR6ZV4arkzQ b5ZbusCspCc Cyf4E6XkFdA icaR010C1U4 gLGqqiQnaOs T6_TdrOzwn4 HQvceFRBq9M
+qNkIisMNC_A WZkKKn22q6w@12 Vz6edvyNhvQ 7RWam1t4FP0 OeSok4Gzrcw@14 mry4uvfJK34 4reUfgp3qps UCTDRwkyDyY lvlAGZNygGs 2c-QWsk1ww4
+bvJxuoVWdLI R5JAImEOggI wIm8WNHvOeQ A4C9nDe_400 rkN7iOwRu8k 31UkGzde14c vQs9O9T0Epg Ia-qERX8WLs czHpfvpk4zk Ce-CQX6dWq0
+HYozpZ4YV2A 0yqMLTKvjRE 8rlj0dWrsw8 WGZwiSrEnSo yJWu36JLr5E@36 etfMNuBViJc hnuL5Fp3928 JbabTeu7cbU 522UlJX_NiA@32 3zh2G-tMFbg
+acMG37IZ6z8 QWJnY2o2z40 oP0eoGTxTbk 7PTcDVX3oTg jHDQ6zevP5w 0TyDEPzXr3M CnYzDjn45jk llURf4HeOLE t8yJbr5JNmI@13 Bgvv2sCxIdw
+L0hNAy8NN28 JVPCQnFOnUY 3jf66b9VQ8c 2rla68d1bpg 9D0bFZo5Z5c v2o6H7TFQaU ebaY37b07Y8 nAF0dIYImpc MllUwWlcOxE Kcjw3V00dPc
+HiX6fOvC4Uc@10 hjpbTcDO_ic _SPDjl80kKw KL6JBWnXCxw fG4x7ydTzKI@13 rtZuh3m2LB0 0x97SRKhD2M N2KGQv0hX7o uAsZw_ZmenI pgLEybay7Io
+F9dfI_LR2NQ V4veBuE_QA0 MTsUnGkIhBg Ju0YMKNW6X0 JyAlzFaF3ZI 5NVYJzX0zfY 4Wf4Qw2ASZc 6eTgBXb6bdQ -GV4n9KOlVQ GRVxtODhTM0
+WDBfwsju7Rs O_MkryobZlw ujz3jqkSjUs ZwZvTKqfXHw 2LikrQVWe0c mTITKT1fmy0 8211cRVSSIA Uxafi_ked-4@15 lqSfOYhctoE SGBcgu2Lb2E
+qd9NBxFviJk SByN_TGwSrM@11 b3m2llb4l7o niv4T6u3Sjk@11 YeD_HU4vA0o@20 TSI27BiRlyA@14 ibeWzsgqg9A TDF8C0yUMd0@5 RkaIUateIxg@26 pU_sba-Nti8@14
+MxDM0qF-CF8 jf8iZirADdU HSSKqiydHpo@6 WE27SuT6naU 11qTB8mRPZk -OID-PdwjJU VqBM-NAsySM@16 H8uGi4ZMgHA dWf0AAQ-P_s IOvUwuj8qF0
+bklB0Q13iNI@6 VqSu8iG1_DE gv5uVDPXLac a0a6NgLa9YM BxzJud1avdQ@23 lt1st3PYzR8 _a3UQ25xHtY gEUSynnnElE@10 aFiCxKhSPk0@15 q9pS4ZpbvMI@12
+dT5kxOdfWuM MoXn3cvwUhw BASEBmHV_e8 QNMw2KI0rR0`.split(/\s+/),
+muz2dalis: `arpIQmIlrWA y6Evg3Hip2s zroP4Lsufo8 RcVbxEixQIQ k0Br9jqy0KI LVcbvWP2xXo l9jIMcOng3E rmQq3_jD_SI nzt5cLSXYP4 FS8iJmwcQ4U@36
+78OMvqHl8LQ 1pbnvqYUeRk S_6G1KJi9H0 YWBFgQ9oiO8 uR8pyig_v-w ThdhXpy1fcY U6wxyV9bQl8 RqfG338pWMo@7 WQ-IS76Ep_Y 8b5Z8oz2MGo
+afny10Cw2O4 aR9uBAJo15s NXNuvqiFEWU@1 P2WJTMpWjZM COdLTR0XvVA@71 K8mWB_7e0ec e0OqnqNXqJo e7Ho9IxXVbk _AQqFDIC3fM Vfj-4Jbn7rQ
+PIpofA2Hs5o f1CZS0vN7KQ r5tOTQdqbdo 90K1BWBhaxo AN6zO_sO4Kw tC9hhKst-oA j7P-_l4oS-M s-ExthoXR00 jRUa8LeIOT4 JJpZshZGxxI
+JenYJnFXRxU qYK1Dt29cXo OULGtMhV1dI zFLFsBmTnbs O4hEGFAINVE vxT3peubrIE 4rqiuljQgjQ JTfQR1y5C2Q AuXMU6Gy_9s Wafa8wKqY1Q@6
+W-HAb4ahCLQ ijXi3f7VcJA P5KRfJY1oWw zqFBu93bDJg wux_jNZBLt0 tkBsx1Lk_AM rdq6TCLSdu0 DalwA-xrisM 0GKHJusuhiE CIZShxEapR8
+-ilXGXeDhRI W6vdaqJ_A3U nJolQBPonEg Cf8a53XDKF0 kOM3W-YLTM8 rpF-g81NvaU BS1W6V_fls8@3272 Cs3SVXfvRzI IrhuokzkmVM QJWVFJMQpOQ
+Al_bZFsLF_E OkRe9T1tEU8 heIsvth8ruE 0-viy9S053g 9UFb3yhvfKU fAZ7jvseaic KQ_cb1yCxTE KtxUAYpiIEE 5KYGcH_8d7M j8aHVlyc31o
+SwravCAYQRs xbJmV1RzaKQ EaGFc54yB1E SxT98s3pFiU cUNLlhj2qbE KV9wWGSK6Po zWZ2DCdRQYU Krsb1M8wJE8 n6odsHG4LY4@17 wnn_mIR8hK4@11
+uSCWPbQBuDc S8BTG5XTjOY -v_NcnOrg5g WrsNf7sU0VI 4SbgT4FkOnY hNgjsDnSfdQ xSmWzvGL-iQ xQQAcND3bys PV25oIv7qpw YENZ6fpQZmo
+ZYHturE4LuM MZYyD99WGmE IH1qIsjsElE CqIZtEcBaaE JqnJCSQSL-w C2ypYVlE6Hc TOnKtoywbds 0GLKjvPWpew WXvg6SFSwWY FiWEZnn6gDI
+g-FJp3gnYrQ _ZnShvP0D2k Q0BSZvdqvds@11 yd-9XYd0RiQ AfUc9Lon7kg jwTH4Czfoao ANS2TSegr40 zA7JP0H9jBE A2r4YyIdOLI UI1DhnaRMHs
+xdsTA121mLY scKQ8vOxf6w 9nrQBGcVj_Q RPpkMh47l9w HkkMhDJ_ylA FfN9hly-RHU nAJoU2ycvbY ovFKgQ4jlSE@8 Ie7bR8ntnyM DissdYBC_nY
+B3NBnh6Ta7c VO81q_uPEBE qqsdnr8YQdI P0pOgbfAh2U 0g5UTpn3xek qaHoMv6iMvc KYmV7z0LPbI E8nJUu7aZw0 Qii9XwyLeRw 3Z3_4TknCfQ
+mVR3pOArP0s tLBsxqnCz3g mqEhgxJBvyE Hq3rSJXBqsU g8m9hwUKhbI@13 rJiRPZ7DNVQ KIuQ4-Vrjaw As7qBmMSkmM@4 d7tjVdHGwFs Xe6IqjTiqXQ
+CerxA2KrD5Q J2YV2ijqvic 6F5IDAhkN3w LCIKJkCtb6E iXtVM78qoz8 5nwFFKChj_Y eHyKeni2Wl8 cLJeedVE02Y 5SEodDvDgxA MevdJ4krxd0
+kjpUJnMLWIU 558HZNsXMYY r3wmbCW5fjg oclKtcAh0zA vVq9ii4-6LE 6NLkko9-juo taAsEh8PnY8 1Qzsfc4UqQg kOjLxk1gKPU 4UlH0ftvzFs
+G92NwUvb91Y MMGqBoWqw2c uN2FkgDfh54 UIPWPGoNN1A laZCOCnV_EE PZaqvF3YY9w 4LjEwkB4jqo srusTGo4NJM EXY00zyEXQg MPnZkEscWo0
+28bNXsH1reM 7rw1PaMSAQU iv3pIwK7xqg rtZV4rhQ-4o VgtZsyjXOdg 0zse027wITc K1vEE-xEOdY BxTWp7a-rr8 QV6Go2-uPzs hZkyVVrHhEw
+A4C9nDe_400 AcomCeDXiqQ 97RMX7-m5B8 UvzJEz5ADY8 eVz-NxERRU4 n1rMbgBUh0I h5Fr7u88sEQ fZSugVnAKh0 RynCB-Ve6WQ qbofUkUZnQY
+-ToMCjkXgH8 Rrtx2AnSo1M E6Vcse2_oRs LN13AHef2bA m3BUBqPFYSQ 5P8DjeGUJks wiUroQ4dVgI 5-m8hyV3WMw 639k_Pg52-s nexSBYNuxi0
+GDj3NgjDbRo qsqfxZhlGIA OdtGnJ8hU0w b3xPE9Iyuzc wOpTU6fvXjM nPtWT_IN95U rzmZPHnX5lg zn-Nnc-Xpu8 rJCju9laIAw mP5XNCd1WwI
+FaMheLgMSSg clms2EGQ2No -BLiHbmc0C4 oDZyOettZSQ G1Qkvi3D3Sk 01YcHM1jrOI bx-VoENF_ng Mn6cYYu2IZU r7PURcWhbfE lbl4-kBzIXc
+sZiXh03hJSI CnYzDjn45jk -Wl-hw1LdWw hv2raSQwQW4 oz-lYWTH9kE cB1R9qsHyeE 5GYMTI75_iA UCbax8mQVGE _NgzQhMlVUg 35AZnobiZeQ
+GQIuF0v7i1I w8fXmklrFpE XEYJwkq4SFE 9P2shi1KjkY avspEQl6nUM@20 GBQDg5MDEjc yeZb1XiwJUU jtmcHlKohCY G5U1QciDPoY QmnHGqd4xmA
+y82zO_tC0nE hP5R1DPiZmM luNJAqS5WAY kBO-hgwe9i8 Ma3lC6aVk90 xDr6Xs8K1pI twH5YVjmKzI rq7QVOVOGbk vk70-_V_xHk WV_qwqEBYNY
+miCp5KUZ1mA M0lxkUfMAYA HJ71Dq49EBg uKztH-Hp9OA xTmB9AtJLcs htkspoDOe0c sZaUC39ohHA M56rh9BGCtw ph-39Wo-ZxQ uEhuuWGWu1Y
+shw05u8T3Vc WqsNJ_s2ZbE d9xS8chhpKs 71mZuJXOGes uLHiFiYZlHY n84YhW-x68w y_WNzXqwB8Y ny-yx2qQjaQ kO0xNKdz8MQ PmqdXrR9wrU
+y06Ysf3i4UA yF0JUoQcPlc QoBnaH0D5vI rmGEf_rofrs EYIDeBuwvJc u0q9FQ5S1SY F3OzqvVHYQY b-rsO4DwNMc xUxlx3oCTYw sMtU-7fj9wc
+EdtKQHOPDiM y7ueN0wphLE BuztD_ydkYg HZXoMQ1xvck hBOpSAzxgHg OVN0qDpWof0 eNDLnsiwhH0 aidiDTYacYM 8cm67B7UQBk nWTajEjtLu8
+ErSbw-CwFqQ z5LbP1Z0ims OSjTLVUeKkU cdOPDsJ1BQ4 I8Nicidq874 KjWRZhJmyBo DD6HqgNgoR4 zxTmN_CDVCQ Rgt3xy5v7Ec veQe-KQGukc
+h9re32PtvMc StnqXzXhmrU NPXxYKxFYtg BZZoXfa_zBo V26_s20URBw cV33Q4hX8xk yo1lBgkGFSM vdGjlWA5lJw Y1-3W8mkM98 LspOD_s6Jnw
+YD3vLotg7dY lyp3vHBVI3w 4KKPHrZ7Pxs Y6N7VASBpYU rhotZaEi6Nw dlpjfWcLJLw 42HL-oy4-ek EAjc7X5cD48 zEIy9dMDHHI uu7OHL52Kxg
+tYHWEIX6AxA G-XE4M-OUck Jz9z83azwzg vvbFc-i2XRs Ki-65OjeeVA LzrZ3wsH6Hk zeOp0Db56Sw _3PHDsaRtT0 psfhq4tnpns o7d3ZF52WRo
+lxNZsyK7amI KMk8RB8i1PA 89Q6B1eINmk 82osVyn6o2k Z0-dNkubyAQ kdleS-bxci0 jjcyMAYF6Ug@8 _i2TSEDyNGA f2rSdK4-mLY N4oyVoWc4xk@40
+pK2sYpglU_M 3FVbXlXKaHU gnNYR0fnnuI qV6JQLy8JdU@25 ZxajOohJ_jw qJ8EMN4nZ8A mmeew671DVc lY1XEfsk1jM MKJeBz2xOTc@6 2K9UFDK5yxE
+fjzdlvMzORE _pVV_bpg_ww sy-4GMmPgiU YznziXtBGkU nzgjGXJTCIY mSbx-Tlv9wM k08RGDSyVR0 ip5vnqtBp60 GfP-Janfc8E UK8S8ewLUd8@6
+ARHCSLARTGc LJxJ_geAD4o yV3bSSrnz_A FDw2dwRbAXs vBOue17UcT4 cBaht2LOpBo b4K43PFBCH8 JVPTmNYrqa0 JH6luIaZRtg BRhj-7zp8OY
+nJBF-K0T3Uc myy23lRiIPI ahwOjPifSKI YiHQqTBb10g gPuEE7y4OXQ QaJlWIpte2Y O23ekAGb2TM xmCJLFfjA2g ROYdQLUjxDg rIUrMbh6Svs
+kzU8ku0l5BU -jHz1Dn0K0E S7LBoK6V1ts 2hO1o1qivj8 dGJkjDvymC8 6_y4kRVdtv4 8o8qDr_eML0 2luN88w2JWo jv1anNL5x10 _z3C9Dlg0rg`.split(/\s+/)
+};
+
+const params = new URLSearchParams(location.search);
+const isBuild = params.has('build');
+
+function idFromText(text){
+  // edition 1: tinyurl.com/muzikinis<N>   edition 2: tinyurl.com/muz2dalis<N>
+  const muz = String(text).match(/(muzikinis|muz2dalis)\s*(\d+)/i);
+  if (muz) return muz[1].toLowerCase() + muz[2];
+  const t = String(text).match(/[?&]t=([^&\s]+)/);
+  return t ? t[1] : String(text).trim();
+}
+
+if (!isBuild) {
+  document.getElementById('play').classList.add('on');
+  const stage   = document.getElementById('stage');
+  const status  = document.getElementById('status');
+  const scanBtn = document.getElementById('scan');
+  const toggle  = document.getElementById('toggle');
+  const reader  = document.getElementById('reader');
+  const reticle = document.getElementById('reticle');
+  const deck    = document.getElementById('deck');
+
+  let current = null, qr = null, scanning = false;
+  let player = null, ytReady = false, playing = false, pending = null;
+
+  window.onYouTubeIframeAPIReady = () => {
+    player = new YT.Player('yt', {
+      host: 'https://www.youtube-nocookie.com',
+      playerVars: {controls:0, disablekb:1, fs:0, rel:0, modestbranding:1, iv_load_policy:3, playsinline:1},
+      events: {
+        onReady: () => { ytReady = true; if (pending) { const p = pending; pending = null; play(p); } },
+        onStateChange: e => {
+          playing = (e.data === YT.PlayerState.PLAYING);
+          stage.classList.toggle('playing', playing);
+          toggle.disabled = false;
+          toggle.textContent = playing ? 'Pause' : 'Play';
+          if (e.data === YT.PlayerState.PLAYING) status.textContent = 'Playing';
+          else if (e.data === YT.PlayerState.PAUSED) status.textContent = scanning ? 'Point at a card' : 'Paused';
+          else if (e.data === YT.PlayerState.ENDED) status.textContent = 'Scan the next card';
+          else if (e.data === YT.PlayerState.BUFFERING) status.textContent = 'Buffering';
+        },
+        onError: e => {
+          const local = location.protocol !== 'https:' || /^[\d.]+$|^localhost$/.test(location.hostname);
+          status.textContent = local && (e.data === 101 || e.data === 150 || e.data === 153)
+            ? 'Blocked here \u2014 open the game from its https address'
+            : 'Track unavailable (' + e.data + ') \u2014 skip this card';
+        }
+      }
+    });
+  };
+  (function(){ const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s); })();
+
+  function play(t){
+    current = t;
+    deck.textContent = 'Card ' + t.id;
+    if (!ytReady) { pending = t; status.textContent = 'Loading player'; return; }
+    player.loadVideoById({videoId: t.v, startSeconds: t.start || 0});
+    // loadVideoById autoplays where allowed; if blocked, state stays unstarted
+  }
+
+  // Turn a scanned card into a YouTube video id, then play it.
+  // The card's number is looked up in SONGS, so no server is needed.
+  function playTrack(code){
+    if (/^\d+$/.test(code)) code = 'muzikinis' + code;   // ?t=62 still means edition 1
+    const c = String(code).match(/^(muzikinis|muz2dalis)(\d+)$/i);
+    if (!c) { deck.textContent = 'Sleeve'; status.textContent = 'Not a game card'; return; }
+    const id = c[2] + (c[1].toLowerCase() === 'muz2dalis' ? ' \u00b7 Part 2' : '');
+    deck.textContent = 'Card ' + id;
+    const song = SONGS[c[1].toLowerCase()][Number(c[2]) - 1];
+    if (!song) { status.textContent = 'Card ' + id + ' is not in the list'; return; }
+    const s = song.split('@');
+    play({id:id, v:s[0], start:Number(s[1]) || 0});
+  }
+
+  toggle.addEventListener('click', () => {
+    if (!player || !current) return;
+    playing ? player.pauseVideo() : player.playVideo();
+  });
+
+  async function startScan(){
+    if (scanning || !window.Html5Qrcode) return;
+    scanning = true;
+    reader.classList.add('on'); reticle.classList.add('on');
+    scanBtn.textContent = 'Cancel'; status.textContent = 'Point at a card';
+    if (player && playing) player.pauseVideo();
+    qr = new Html5Qrcode('reader', {verbose:false});
+    try {
+      await qr.start({facingMode:'environment'}, {fps:10, qrbox:{width:240,height:240}},
+        decoded => { stopScan(); playTrack(idFromText(decoded)); },
+        () => {}
+      );
+    } catch (e) {
+      scanning = false;
+      reader.classList.remove('on'); reticle.classList.remove('on');
+      scanBtn.textContent = 'Scan';
+      status.textContent = (e && /permission|NotAllowed/i.test(e.name || e)) ? 'Camera blocked \u2014 allow access' : 'Camera needs HTTPS';
+    }
+  }
+  async function stopScan(){
+    if (!scanning) return;
+    scanning = false;
+    try { if (qr) { await qr.stop(); qr.clear(); } } catch(e){}
+    qr = null;
+    reader.classList.remove('on'); reticle.classList.remove('on');
+    scanBtn.textContent = 'Scan';
+  }
+  scanBtn.addEventListener('click', () => scanning ? stopScan() : startScan());
+
+  const direct = params.get('t');
+  if (direct) playTrack(direct);
+}
+</script>
+</body>
+</html>
