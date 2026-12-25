@@ -50,9 +50,10 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 .arm svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 #armTurn{filter:drop-shadow(7px 11px 5px rgba(0,0,0,.5));transition:filter .35s}
 .down #armTurn{filter:drop-shadow(2px 3px 1.5px rgba(0,0,0,.65))}
-/* wide invisible strip along the arm, so a finger can grab it */
-#grip{fill:none;stroke:transparent;stroke-width:52px;stroke-linecap:round;vector-effect:non-scaling-stroke;pointer-events:none;touch-action:none;cursor:grab}
-.ready #grip{pointer-events:stroke}
+/* invisible touch area over the record and arm. Must be an HTML box: browsers ignore touch-action on
+   shapes inside an SVG and would turn the drag into a page scroll */
+#grip{position:absolute;inset:-12% -22% -6% -8%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab}
+.ready #grip{pointer-events:auto}
 .held #grip{cursor:grabbing}
 #armTurn:focus{outline:none}#armTurn:focus-visible #armBob{filter:drop-shadow(0 0 4px var(--amber))}
 #armBob{transform-origin:248px 22px;transform:scale(1.035);transition:transform .35s cubic-bezier(.3,1.5,.5,1)}
@@ -143,7 +144,7 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
       <div class="arm"><svg viewBox="0 0 240 240">
         <g id="trail" fill="none" stroke="#EBA24A" stroke-linecap="round"></g>
         <circle cx="248" cy="22" r="18" fill="#201F1D" stroke="#5E5B55"/>
-        <g id="armTurn" role="slider" aria-label="Needle: position in the song" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-disabled="true"><path id="grip" d="M248 40V172"/><g id="armBob">
+        <g id="armTurn" role="slider" aria-label="Needle: position in the song" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-disabled="true"><g id="armBob">
           <rect x="241" y="-7" width="14" height="15" rx="3" fill="#7B766B"/><rect x="241" y="-2" width="14" height="2" fill="#4A4741"/>
           <path d="M248 6V138" stroke="#B9B2A2" stroke-width="4.5"/><path d="M246.8 8V138" stroke="#FFF9EC" stroke-width="1.2"/>
           <path d="M243.5 134h9l1.5 24a3 3 0 0 1-3 3h-6a3 3 0 0 1-3-3z" fill="#EBA24A"/><path d="M243 142h10.3" stroke="#A86D25"/>
@@ -151,7 +152,7 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
           <path d="M253 150l9-3" stroke="#D9D1BF" stroke-width="2" stroke-linecap="round"/>
           <circle cx="248" cy="22" r="10" fill="#353432" stroke="#EBA24A" stroke-width="2"/><circle cx="248" cy="22" r="3" fill="#EBA24A"/>
         </g></g>
-      </svg></div>
+      </svg><div id="grip"></div></div>
       <div class="load"></div></div>
     <div id="lens"><i></i><i></i><i></i>
       <div id="cam">
@@ -364,10 +365,10 @@ if (!isBuild) {
   }
   function moveArm(on){ if (on !== undefined) armOn = on; if (!armRaf) armRaf = requestAnimationFrame(drawArm); }
 
-  // Position in the song. Drag the arm to jump: the song moves when the needle is let go.
+  // Position in the song. Drag sideways anywhere on the record or arm (left = forward) to jump: the song moves when the needle is let go.
   // Dropping it on the record also starts a paused song; putting it back beside the record pauses.
   const arm = document.querySelector('.arm'), grip = document.getElementById('grip');
-  let canSeek = false, dur = 0, pos = 0, seekHold = 0, grab = 0, statusWas = '';
+  let canSeek = false, dur = 0, pos = 0, seekHold = 0, grabX = 0, grabArm = 0, moved = false, statusWas = '';
   const mmss = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
   function drawPos(t){
     pos = t; armFrac = dur ? Math.min(1, t / dur) : 0; moveArm();
@@ -379,35 +380,42 @@ if (!isBuild) {
   }
   function resetPos(){ dragging = false; stage.classList.remove('held'); seekHold = 0; dur = 0; armOn = false; setSeek(false); drawPos(0); }
   function updatePos(){
+    if (ytReady && current && playing) {                 // YouTube can report the length late
+      dur = player.getDuration() || dur;
+      if (dur && !canSeek) setSeek(true);
+    }
     if (!ytReady || !canSeek || dragging || Date.now() < seekHold) return;
-    dur = player.getDuration() || 0; drawPos(player.getCurrentTime() || 0);
+    drawPos(player.getCurrentTime() || 0);
   }
   setInterval(updatePos, 500);
   function seekTo(t){
     seekHold = Date.now() + 1200;                        // give YouTube a moment, so the arm doesn't jump back
     drawPos(Math.max(0, Math.min(dur - 1, t))); player.seekTo(pos, true);
   }
-  function pointerAngle(e){                              // 0 = straight down from the pivot
-    const b = arm.getBoundingClientRect(), k = b.width / 240;
-    return Math.atan2(b.left + 248 * k - e.clientX, e.clientY - b.top - 22 * k) * 180 / Math.PI;
-  }
   const angleTime = () => Math.max(0, Math.min(1, (armNow - 11.4) / 27)) * dur;
   const onRecord = () => armNow > 7;
   grip.addEventListener('pointerdown', e => {
     if (!canSeek || scanning || e.button) return;
     e.preventDefault(); grip.setPointerCapture(e.pointerId);
-    dragging = true; grab = armNow - pointerAngle(e); statusWas = status.textContent;
-    stage.classList.add('held'); moveArm();
+    dragging = true; moved = false; grabX = e.clientX; grabArm = armNow;
   });
   grip.addEventListener('pointermove', e => {
     if (!dragging) return;
-    armNow = Math.max(0, Math.min(38.4, pointerAngle(e) + grab)); moveArm();
+    const dx = e.clientX - grabX;
+    if (!moved) {
+      if (Math.abs(dx) < 6) return;                      // a tap does nothing
+      moved = true; statusWas = status.textContent; stage.classList.add('held');
+    }
+    // the needle keeps pace with the finger: 150 = arm length in drawing units
+    armNow = Math.max(0, Math.min(38.4, grabArm - dx / (150 * arm.getBoundingClientRect().width / 240) * 57.3)); moveArm();
     status.textContent = onRecord() ? mmss(angleTime()) : 'Let go to stop';
   });
   function letGo(cancelled){
     if (!dragging) return;
     const t = angleTime(), on = onRecord();
-    dragging = false; stage.classList.remove('held'); status.textContent = statusWas;
+    dragging = false;
+    if (!moved) { moveArm(); return; }
+    stage.classList.remove('held'); status.textContent = statusWas;
     if (cancelled) { moveArm(); return; }
     if (on) { moveArm(true); seekTo(t); if (!playing) player.playVideo(); }
     else { moveArm(false); if (playing) player.pauseVideo(); }
@@ -493,7 +501,7 @@ if (!isBuild) {
           if (playing && !was) beat0 = performance.now() / 1000;
           runBars();
           if (playing) moveArm(true); else if (e.data === YT.PlayerState.PAUSED || e.data === YT.PlayerState.ENDED) moveArm(false);
-          if (playing && !canSeek && player.getDuration() > 0) { setSeek(true); updatePos(); }
+          updatePos();
           if (e.data === YT.PlayerState.BUFFERING) setLoading(true);
           else if (playing || e.data === YT.PlayerState.PAUSED || e.data === YT.PlayerState.ENDED) setLoading(false);
           stage.classList.toggle('playing', playing);
