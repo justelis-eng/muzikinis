@@ -38,10 +38,10 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 .groove{position:relative}
 .groove::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(transparent 0 6%,rgba(232,228,218,.2) 12%,transparent 18% 56%,rgba(232,228,218,.13) 62%,transparent 68%);-webkit-mask:radial-gradient(circle closest-side,transparent 27%,#000 28%);mask:radial-gradient(circle closest-side,transparent 27%,#000 28%)}
 .groove::after{content:"";position:absolute;inset:37%;border-radius:50%;background:radial-gradient(circle closest-side,var(--ink) 0 11%,transparent 13%),linear-gradient(90deg,transparent 62%,var(--ink) 62% 86%,transparent 86%) center/100% 9% no-repeat,radial-gradient(circle closest-side,var(--amber) 0 58%,var(--green) 59% 79%,var(--red) 80%)}
-.bars{position:absolute;bottom:46px;left:0;right:0;z-index:3;display:flex;justify-content:center;align-items:flex-end;gap:5px;height:30px;opacity:0;transition:opacity .3s}
+.bars{position:absolute;bottom:46px;left:0;right:0;z-index:3;display:flex;justify-content:center;align-items:flex-end;gap:4px;height:40px;opacity:0;transition:opacity .3s}
 .playing .bars{opacity:1}
-.bars i{width:5px;height:100%;background:var(--amber);border-radius:1px;transform:scaleY(.08);transform-origin:bottom}
-.bars i:nth-child(n+4){background:var(--green-hi)}.bars i:nth-child(n+7){background:var(--red-hi)}
+.bars i{width:6px;height:100%;background:var(--amber);border-radius:1px;transform:scaleY(.08);transform-origin:bottom}
+.bars i:nth-child(n+8){background:var(--green-hi)}.bars i:nth-child(n+18){background:var(--red-hi)}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.groove{animation:none}.playing .bars i{transform:scaleY(.6)}}
 .lid>*{grid-area:1/1}
@@ -101,7 +101,7 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
     <div class="lid"><div class="groove"></div><div class="load"></div></div>
     <div id="reader"></div>
     <div class="reticle" id="reticle"></div>
-    <div class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <div class="status" id="status">Tap scan</div>
   </div>
   <div class="vol" role="group" aria-label="Volume">
@@ -283,7 +283,7 @@ if (!isBuild) {
   // Each song gets its own tempo; height follows the volume; they fall when paused.
   const barEls = [...document.querySelectorAll('.bars i')];
   const still = matchMedia('(prefers-reduced-motion: reduce)');
-  const lvl = barEls.map(() => .08), phase = barEls.map(() => Math.random() * 6.28);
+  const lvl = barEls.map(() => .08), phase = barEls.map(() => Math.random() * 6.28), own = barEls.map(() => .65 + .35 * Math.random());
   let barRaf = 0, bpm = 110, beat0 = 0;
   function songTempo(v){ let h = 0; for (const ch of v) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return 86 + h % 46; }
   function drawBars(now){
@@ -297,8 +297,8 @@ if (!isBuild) {
       const b = i / (barEls.length - 1);              // 0 = bass ... 1 = treble
       phase[i] += .03 + b * .22 * Math.random();
       const sway = .5 + .5 * Math.sin(phase[i]);
-      const target = loud * Math.min(1,
-        b < .3 ? .28 + .62 * kick + .1 * sway :
+      const target = loud * own[i] * Math.min(1,
+        b < .3 ? .2 + .6 * kick + .3 * sway :
         b < .7 ? .22 + .38 * sway + .28 * snare :
                  .1 + .3 * hat + .35 * Math.random() * (.4 + hat));
       lvl[i] += (target - lvl[i]) * (target > lvl[i] ? .55 : .12);   // quick rise, slow fall
