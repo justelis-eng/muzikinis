@@ -36,12 +36,9 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 .groove::after{content:"";position:absolute;inset:37%;border-radius:50%;background:radial-gradient(circle closest-side,var(--ink) 0 11%,transparent 13%),linear-gradient(90deg,transparent 62%,var(--ink) 62% 86%,transparent 86%) center/100% 9% no-repeat,var(--amber)}
 .bars{position:absolute;bottom:46px;left:0;right:0;z-index:3;display:flex;justify-content:center;align-items:flex-end;gap:5px;height:30px;opacity:0;transition:opacity .3s}
 .playing .bars{opacity:1}
-.bars i{width:5px;height:100%;background:var(--amber);border-radius:1px;transform:scaleY(.15);transform-origin:bottom}
-.playing .bars i{animation:bar .9s ease-in-out infinite alternate}
-.bars i:nth-child(2){animation-duration:.62s!important}.bars i:nth-child(3){animation-duration:1.1s!important}.bars i:nth-child(4){animation-duration:.74s!important}.bars i:nth-child(5){animation-duration:.98s!important}
-@keyframes bar{from{transform:scaleY(.15)}to{transform:scaleY(1)}}
+.bars i{width:5px;height:100%;background:var(--amber);border-radius:1px;transform:scaleY(.08);transform-origin:bottom}
 @keyframes spin{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.groove{animation:none}.playing .bars i{animation:none;transform:scaleY(.6)}}
+@media (prefers-reduced-motion:reduce){.groove{animation:none}.playing .bars i{transform:scaleY(.6)}}
 .lid>*{grid-area:1/1}
 .load{z-index:1;width:min(24vw,92px);aspect-ratio:1;border-radius:50%;border:4px solid rgba(233,180,76,.18);border-top-color:var(--amber);opacity:0;transition:opacity .2s}
 .loading .load{opacity:1;animation:spin .9s linear infinite}
@@ -71,6 +68,20 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 .btn:active{background:#15151C}
 .btn--go{background:var(--amber);color:var(--ink);border-color:var(--amber)}
 .btn:disabled{opacity:.35}
+
+.brave{display:block;margin:10px auto 0;min-height:44px;padding:0 12px;font-size:12px;letter-spacing:.04em;color:var(--dust);text-decoration:underline;text-underline-offset:3px}
+.brave[hidden]{display:none}
+.sheet{width:min(92vw,420px);max-height:86dvh;overflow:auto;margin:auto;padding:24px 22px;background:#15151C;color:var(--paper);border:1px solid var(--line);border-radius:4px;font-size:14px;line-height:1.55}
+.sheet::backdrop{background:rgba(5,5,7,.75)}
+.sheet h2{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:800;font-size:22px;margin-bottom:10px}
+.sheet p{color:#C9C4B8;margin-bottom:16px}
+.sheet ol{padding-left:20px;display:grid;gap:16px}
+.sheet li::marker{color:var(--amber);font-weight:500}
+.sheet b{color:var(--paper)}
+.sheet .btn{display:block;width:100%;margin-top:8px;padding:12px;font-size:15px;text-align:center;text-decoration:none}
+.sheet a.btn:not(.btn--go){color:var(--paper)}
+.sheet .hint{display:block;margin-top:6px;font-size:12px;color:var(--dust)}
+.sheet form{margin-top:20px}
 </style>
 </head>
 <body>
@@ -82,7 +93,7 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
     <div class="lid"><div class="groove"></div><div class="load"></div></div>
     <div id="reader"></div>
     <div class="reticle" id="reticle"></div>
-    <div class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <div class="status" id="status">Tap scan</div>
   </div>
   <div class="vol" role="group" aria-label="Volume">
@@ -94,7 +105,23 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
     <button class="btn btn--go" id="scan">Scan</button>
     <button class="btn" id="toggle" disabled>Pause</button>
   </div>
+  <button class="brave" id="braveLink" hidden>Hearing ads? Play in Brave</button>
 </main>
+
+<dialog class="sheet" id="braveHelp" aria-labelledby="braveTitle">
+  <h2 id="braveTitle">No ads with Brave</h2>
+  <p>YouTube sometimes plays an ad before the song. The game can't skip it, but the free Brave browser blocks these ads.</p>
+  <ol>
+    <li><b>Install Brave.</b>
+      <a class="btn btn--go" id="braveGet" target="_blank" rel="noopener">Get Brave</a></li>
+    <li><b>Open the game in Brave.</b>
+      <a class="btn" id="braveOpen" href="#">Copy the game link</a>
+      <span class="hint" id="braveOpenHint">Then paste it into Brave's address bar.</span></li>
+    <li><b>Check the shield.</b> Tap the lion icon next to the address. Shields should be on, which is the default. If ads still appear, open Brave's settings &rarr; Shields &amp; privacy &rarr; Trackers &amp; ads blocking &rarr; <b>Aggressive</b>.</li>
+    <li><b>Put it on your home screen.</b> Android: &#8942; &rarr; Add to Home screen. iPhone: Share &rarr; Add to Home Screen. Delete the old icon you made from another browser.</li>
+  </ol>
+  <form method="dialog"><button class="btn">Close</button></form>
+</dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script>
@@ -243,6 +270,67 @@ if (!isBuild) {
   holdable(volDown, -2); holdable(volUp, 2);
   setVol(vol);
 
+  // Sound bars. YouTube doesn't let a page read the song's audio, so these imitate a
+  // spectrum: bass bars (left) thump on a beat, mids (centre) sway, highs (right) flicker.
+  // Each song gets its own tempo; height follows the volume; they fall when paused.
+  const barEls = [...document.querySelectorAll('.bars i')];
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const lvl = barEls.map(() => .08), phase = barEls.map(() => Math.random() * 6.28);
+  let barRaf = 0, bpm = 110, beat0 = 0;
+  function songTempo(v){ let h = 0; for (const ch of v) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return 86 + h % 46; }
+  function drawBars(now){
+    const t = now / 1000 - beat0, spb = 60 / bpm, ph = t % spb;
+    const kick = Math.exp(-ph * 7);
+    const snare = Math.floor(t / spb) % 2 ? Math.exp(-ph * 9) : 0;
+    const hat = Math.exp(-(ph % (spb / 2)) * 16);
+    const loud = playing ? .35 + .65 * Math.sqrt(vol / 100) : 0;
+    let busy = playing;
+    barEls.forEach((el, i) => {
+      const b = i / (barEls.length - 1);              // 0 = bass ... 1 = treble
+      phase[i] += .03 + b * .22 * Math.random();
+      const sway = .5 + .5 * Math.sin(phase[i]);
+      const target = loud * Math.min(1,
+        b < .3 ? .28 + .62 * kick + .1 * sway :
+        b < .7 ? .22 + .38 * sway + .28 * snare :
+                 .1 + .3 * hat + .35 * Math.random() * (.4 + hat));
+      lvl[i] += (target - lvl[i]) * (target > lvl[i] ? .55 : .12);   // quick rise, slow fall
+      if (Math.abs(target - lvl[i]) > .005) busy = true;
+      el.style.transform = 'scaleY(' + Math.max(.08, lvl[i]).toFixed(3) + ')';
+    });
+    barRaf = busy && !document.hidden ? requestAnimationFrame(drawBars) : 0;
+  }
+  function runBars(){ if (!barRaf && !still.matches) barRaf = requestAnimationFrame(drawBars); }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) runBars(); });
+
+  // "Play in Brave" note: shown in other browsers, opens a how-to
+  const braveLink = document.getElementById('braveLink'), braveHelp = document.getElementById('braveHelp');
+  const braveGet = document.getElementById('braveGet'), braveOpen = document.getElementById('braveOpen');
+  const braveOpenHint = document.getElementById('braveOpenHint');
+  const ua = navigator.userAgent, isAndroid = /Android/i.test(ua);
+  const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const gameUrl = location.origin + location.pathname;
+  const store = isAndroid ? 'https://play.google.com/store/apps/details?id=com.brave.browser'
+              : isIOS ? 'https://apps.apple.com/app/id1052879175' : 'https://brave.com/download/';
+  braveGet.href = store;
+  if (isAndroid) {
+    braveOpen.textContent = 'Open the game in Brave';
+    braveOpen.href = 'intent://' + location.host + location.pathname + '#Intent;scheme=https;package=com.brave.browser;S.browser_fallback_url=' + encodeURIComponent(store) + ';end';
+    braveOpenHint.textContent = 'Or copy the address from this browser and paste it into Brave.';
+  } else {
+    braveOpen.addEventListener('click', async e => {
+      e.preventDefault();
+      try { await navigator.clipboard.writeText(gameUrl); braveOpen.textContent = 'Copied \u2713'; }
+      catch (err) { prompt('Copy this link:', gameUrl); }
+    });
+  }
+  braveLink.addEventListener('click', () => braveHelp.showModal());
+  braveHelp.addEventListener('click', e => { if (e.target === braveHelp) braveHelp.close(); });  // tap outside closes
+  (async () => {
+    let brave = false;
+    try { brave = !!(navigator.brave && await navigator.brave.isBrave()); } catch(e){}
+    braveLink.hidden = brave;
+  })();
+
   window.onYouTubeIframeAPIReady = () => {
     player = new YT.Player('yt', {
       host: 'https://www.youtube-nocookie.com',
@@ -250,7 +338,10 @@ if (!isBuild) {
       events: {
         onReady: () => { ytReady = true; setVol(vol); if (pending) { const p = pending; pending = null; play(p); } },
         onStateChange: e => {
+          const was = playing;
           playing = (e.data === YT.PlayerState.PLAYING);
+          if (playing && !was) beat0 = performance.now() / 1000;
+          runBars();
           if (e.data === YT.PlayerState.BUFFERING) setLoading(true);
           else if (playing || e.data === YT.PlayerState.PAUSED || e.data === YT.PlayerState.ENDED) setLoading(false);
           stage.classList.toggle('playing', playing);
@@ -276,6 +367,7 @@ if (!isBuild) {
 
   function play(t){
     current = t;
+    bpm = songTempo(t.v);
     deck.textContent = 'Card ' + t.id;
     setLoading(true);
     if (!ytReady) { pending = t; status.textContent = 'Loading player'; return; }
