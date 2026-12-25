@@ -32,6 +32,17 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 .playing .groove{animation-play-state:running}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.groove{animation:none}}
+.lid>*{grid-area:1/1}
+.load{width:min(24vw,92px);aspect-ratio:1;border-radius:50%;border:4px solid rgba(233,180,76,.18);border-top-color:var(--amber);opacity:0;transition:opacity .2s}
+.loading .load{opacity:1;animation:spin .9s linear infinite}
+@media (prefers-reduced-motion:reduce){.loading .load{animation-duration:3s}}
+.vol{display:flex;align-items:stretch;border:1px solid var(--line);border-radius:2px;margin-bottom:12px}
+.vol button{width:76px;height:56px;font-size:26px;line-height:1;touch-action:manipulation}
+.vol button:active{background:#15151C}
+.vol button:disabled{opacity:.3}
+.level{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;border:solid var(--line);border-width:0 1px}
+.level i{width:7px;height:20px;border-radius:1px;background:var(--line)}
+.level i.on{background:var(--amber)}
 .status{position:absolute;bottom:18px;font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:var(--dust);z-index:3;text-align:center;padding:0 20px}
 
 #reader{position:absolute;inset:0;z-index:5;display:none}
@@ -54,10 +65,15 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
   <div class="eyebrow" id="deck">Muzikinis</div>
   <div class="stage" id="stage">
     <div id="yt"></div>
-    <div class="lid"><div class="groove"></div></div>
+    <div class="lid"><div class="groove"></div><div class="load"></div></div>
     <div id="reader"></div>
     <div class="reticle" id="reticle"></div>
     <div class="status" id="status">Tap scan</div>
+  </div>
+  <div class="vol" role="group" aria-label="Volume">
+    <button id="volDown" aria-label="Quieter">&minus;</button>
+    <div class="level" id="level" aria-live="polite"></div>
+    <button id="volUp" aria-label="Louder">+</button>
   </div>
   <div class="transport">
     <button class="btn btn--go" id="scan">Scan</button>
@@ -167,14 +183,46 @@ if (!isBuild) {
   let current = null, qr = null, scanning = false;
   let player = null, ytReady = false, playing = false, pending = null;
 
+  // spinner in the middle of the record, from scan until the song starts
+  let loadTimer = null;
+  function setLoading(on){
+    clearTimeout(loadTimer);
+    stage.classList.toggle('loading', on);
+    if (on) loadTimer = setTimeout(tapPlay, 15000);
+  }
+  function tapPlay(){
+    setLoading(false);
+    status.textContent = 'Tap play';
+    toggle.disabled = false; toggle.textContent = 'Play';
+  }
+
+  // volume in 10 steps, remembered on this phone
+  const volDown = document.getElementById('volDown'), volUp = document.getElementById('volUp'), level = document.getElementById('level');
+  for (let i = 0; i < 10; i++) level.appendChild(document.createElement('i'));
+  let vol = 10;
+  try { const v = parseInt(localStorage.getItem('muzikinis-volume'), 10); if (v >= 0 && v <= 10) vol = v; } catch(e){}
+  function setVol(v){
+    vol = Math.max(0, Math.min(10, v));
+    [...level.children].forEach((b, i) => b.classList.toggle('on', i < vol));
+    level.setAttribute('aria-label', 'Volume ' + vol * 10 + '%');
+    volDown.disabled = vol === 0; volUp.disabled = vol === 10;
+    if (ytReady) player.setVolume(vol * 10);
+    try { localStorage.setItem('muzikinis-volume', vol); } catch(e){}
+  }
+  volDown.addEventListener('click', () => setVol(vol - 1));
+  volUp.addEventListener('click', () => setVol(vol + 1));
+  setVol(vol);
+
   window.onYouTubeIframeAPIReady = () => {
     player = new YT.Player('yt', {
       host: 'https://www.youtube-nocookie.com',
       playerVars: {controls:0, disablekb:1, fs:0, rel:0, modestbranding:1, iv_load_policy:3, playsinline:1},
       events: {
-        onReady: () => { ytReady = true; if (pending) { const p = pending; pending = null; play(p); } },
+        onReady: () => { ytReady = true; setVol(vol); if (pending) { const p = pending; pending = null; play(p); } },
         onStateChange: e => {
           playing = (e.data === YT.PlayerState.PLAYING);
+          if (e.data === YT.PlayerState.BUFFERING) setLoading(true);
+          else if (playing || e.data === YT.PlayerState.PAUSED || e.data === YT.PlayerState.ENDED) setLoading(false);
           stage.classList.toggle('playing', playing);
           toggle.disabled = false;
           toggle.textContent = playing ? 'Pause' : 'Play';
@@ -183,7 +231,9 @@ if (!isBuild) {
           else if (e.data === YT.PlayerState.ENDED) status.textContent = 'Scan the next card';
           else if (e.data === YT.PlayerState.BUFFERING) status.textContent = 'Buffering';
         },
+        onAutoplayBlocked: tapPlay,
         onError: e => {
+          setLoading(false);
           const local = location.protocol !== 'https:' || /^[\d.]+$|^localhost$/.test(location.hostname);
           status.textContent = local && (e.data === 101 || e.data === 150 || e.data === 153)
             ? 'Blocked here \u2014 open the game from its https address'
@@ -197,6 +247,7 @@ if (!isBuild) {
   function play(t){
     current = t;
     deck.textContent = 'Card ' + t.id;
+    setLoading(true);
     if (!ytReady) { pending = t; status.textContent = 'Loading player'; return; }
     player.loadVideoById({videoId: t.v, startSeconds: t.start || 0});
     // loadVideoById autoplays where allowed; if blocked, state stays unstarted
@@ -226,7 +277,8 @@ if (!isBuild) {
     scanning = true;
     reader.classList.add('on'); reticle.classList.add('on');
     scanBtn.textContent = 'Cancel'; status.textContent = 'Point at a card';
-    if (player && playing) player.pauseVideo();
+    setLoading(false);
+    if (ytReady && current) player.pauseVideo();
     qr = new Html5Qrcode('reader', {verbose:false});
     try {
       await qr.start({facingMode:'environment'}, {fps:10, qrbox:{width:240,height:240}},
