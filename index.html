@@ -59,6 +59,12 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 .level input::-moz-range-track{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--amber) var(--v,100%),var(--line) var(--v,100%))}
 .level input::-moz-range-thumb{width:24px;height:24px;border:0;border-radius:50%;background:var(--paper)}
 .level output{width:3ch;text-align:right;font-size:14px;color:var(--dust)}
+/* short screens: lift and shrink the record so it stays clear of the bars */
+@media (max-height:800px){.lid{padding-bottom:92px}.groove{width:min(62vw,240px,max(90px,calc(100dvh - 480px)))}}
+.seek{flex:none;border:1px solid var(--line);border-radius:2px;background:var(--panel);margin-bottom:12px}
+.level.seek output{width:auto;min-width:4ch}
+.seek #posNow{text-align:left}
+.seek input:disabled{opacity:.35;cursor:default}
 .status{position:absolute;bottom:18px;font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:var(--paper);z-index:3;text-align:center;padding:0 20px}
 
 #reader{position:absolute;inset:0;z-index:5;display:none}
@@ -103,6 +109,11 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
     <div class="reticle" id="reticle"></div>
     <div class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <div class="status" id="status">Tap scan</div>
+  </div>
+  <div class="level seek">
+    <output id="posNow">0:00</output>
+    <input type="range" id="seek" min="0" max="1" step="1" value="0" aria-label="Position in the song" disabled>
+    <output id="posEnd">0:00</output>
   </div>
   <div class="vol" role="group" aria-label="Volume">
     <button id="volDown" aria-label="Quieter">&minus;</button>
@@ -278,6 +289,29 @@ if (!isBuild) {
   holdable(volDown, -2); holdable(volUp, 2);
   setVol(vol);
 
+  // position in the song; the jump happens when the finger lifts
+  const seek = document.getElementById('seek'), posNow = document.getElementById('posNow'), posEnd = document.getElementById('posEnd');
+  let dragging = false, seekHold = 0;
+  const mmss = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
+  function drawPos(t, dur){
+    seek.max = Math.max(1, Math.floor(dur)); seek.value = Math.min(t, dur);
+    posNow.textContent = mmss(t); posEnd.textContent = mmss(dur);
+    seek.setAttribute('aria-valuetext', mmss(t));
+    seek.style.setProperty('--v', 'calc(12px + (100% - 24px) * ' + (dur ? Math.min(1, t / dur) : 0) + ')');
+  }
+  function resetPos(){ dragging = false; seekHold = 0; seek.disabled = true; drawPos(0, 0); }
+  function updatePos(){
+    if (!ytReady || seek.disabled || dragging || Date.now() < seekHold) return;
+    drawPos(player.getCurrentTime() || 0, player.getDuration() || 0);
+  }
+  setInterval(updatePos, 500);
+  seek.addEventListener('input', () => { dragging = true; drawPos(Number(seek.value), Number(seek.max)); });
+  seek.addEventListener('change', () => {
+    dragging = false; seekHold = Date.now() + 1200;   // give YouTube a moment, so the knob doesn't jump back
+    if (ytReady && current) player.seekTo(Number(seek.value), true);
+  });
+  resetPos();
+
   // Sound bars. YouTube doesn't let a page read the song's audio, so these imitate a
   // spectrum: bass bars (left) thump on a beat, mids (centre) sway, highs (right) flicker.
   // Each song gets its own tempo; height follows the volume; they fall when paused.
@@ -350,6 +384,7 @@ if (!isBuild) {
           playing = (e.data === YT.PlayerState.PLAYING);
           if (playing && !was) beat0 = performance.now() / 1000;
           runBars();
+          if (playing && seek.disabled && player.getDuration() > 0) { seek.disabled = false; updatePos(); }
           if (e.data === YT.PlayerState.BUFFERING) setLoading(true);
           else if (playing || e.data === YT.PlayerState.PAUSED || e.data === YT.PlayerState.ENDED) setLoading(false);
           stage.classList.toggle('playing', playing);
@@ -375,7 +410,7 @@ if (!isBuild) {
 
   function play(t){
     current = t;
-    bpm = songTempo(t.v);
+    bpm = songTempo(t.v); resetPos();
     deck.textContent = 'Card ' + t.id;
     setLoading(true);
     if (!ytReady) { pending = t; status.textContent = 'Loading player'; return; }
