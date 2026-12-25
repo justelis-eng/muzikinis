@@ -65,14 +65,37 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 .level.seek output{width:auto;min-width:4ch}
 .seek #posNow{text-align:left}
 .seek input:disabled{opacity:.35;cursor:default}
-.status{position:absolute;bottom:18px;font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:var(--paper);z-index:3;text-align:center;padding:0 20px}
+.status{position:absolute;bottom:18px;font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:var(--paper);z-index:7;text-shadow:0 1px 5px rgba(14,13,12,.75);text-align:center;padding:0 20px}
 
-#reader{position:absolute;inset:0;z-index:5;display:none}
-#reader.on{display:block}
-#reader video{width:100%!important;height:100%!important;object-fit:cover}
-.reticle{position:absolute;inset:0;z-index:6;display:none;place-items:center;pointer-events:none}
-.reticle.on{display:grid}
-.reticle::after{content:"";width:min(64vw,260px);aspect-ratio:1;border:2px solid var(--amber);border-radius:6px;box-shadow:0 0 0 100vmax rgba(14,13,12,.55)}
+/* scan window: the record opens like a lens. Ring colours grow out of the label, then the camera */
+#lens{position:absolute;inset:0;z-index:5;border-radius:22px;overflow:hidden;visibility:hidden}
+#lens.on{visibility:visible}
+#lens>*{position:absolute;inset:0;clip-path:circle(0px)}
+#lens>i:nth-child(1){background:var(--red)}#lens>i:nth-child(2){background:var(--green)}#lens>i:nth-child(3){background:var(--amber)}
+#cam{background:var(--ink)}
+#freeze{position:absolute;inset:0;width:100%;height:100%}
+/* keeps the camera's own proportions: the scanner misreads a stretched picture. Sized on loadedmetadata */
+#reader{position:absolute!important;left:50%;top:50%;width:100%;transform:translate(-50%,-50%)}
+#reader video{width:100%!important;height:auto!important}
+#qr-shaded-region{display:none!important}
+#freeze{display:none}#freeze.on{display:block}
+.reticle{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.frame{position:relative;width:min(64vw,250px,58%);max-height:80%;aspect-ratio:1;border-radius:26px;box-shadow:0 0 0 100vmax rgba(14,13,12,0);opacity:0;scale:1.7;rotate:-14deg;transition:opacity .25s,scale .3s,rotate .3s,box-shadow .4s}
+.scanning .frame{opacity:1;scale:1;rotate:0deg;box-shadow:0 0 0 100vmax rgba(14,13,12,.5);transition:opacity .3s .35s,scale .75s .35s cubic-bezier(.2,1.5,.4,1),rotate .75s .35s cubic-bezier(.2,1.5,.4,1),box-shadow .6s .35s}
+.frame svg{position:absolute;inset:-3px;width:calc(100% + 6px);height:calc(100% + 6px);overflow:visible;fill:none;stroke:var(--amber);stroke-width:3.2;stroke-linecap:round;transition:stroke .15s}
+.beam{position:absolute;inset:6% 5%;overflow:hidden;border-radius:18px}
+.beam::after{content:"";position:absolute;left:0;right:0;top:0;height:34%;border-bottom:2px solid var(--amber);background:linear-gradient(transparent,rgba(235,162,74,.32));transform:translateY(-100%)}
+.scanning .beam::after{animation:beam 2.2s 1s cubic-bezier(.45,0,.55,1) infinite}
+@keyframes beam{0%{transform:translateY(-100%);opacity:1}85%{transform:translateY(195%);opacity:1}100%{transform:translateY(195%);opacity:0}}
+/* card found: brackets snap shut in green */
+.hit .frame{scale:.86;transition:scale .22s cubic-bezier(.3,1.6,.5,1)}
+.hit .frame svg{stroke:#4FD1A8}
+.hit .beam::after{animation:none}
+.hit .frame::before{content:"";position:absolute;inset:0;border-radius:26px;background:#4FD1A8;animation:flash .4s ease-out both}
+@keyframes flash{from{opacity:.55}to{opacity:0}}
+.groove{transition:scale .5s cubic-bezier(.2,1.4,.4,1)}
+.opening .groove{animation-play-state:running;scale:1.07}
+@media (prefers-reduced-motion:reduce){.frame,.scanning .frame,.hit .frame{scale:1;rotate:0deg;transition:opacity .2s}.scanning .beam::after{animation:none}}
 
 .transport{display:flex;gap:12px}
 .btn{flex:1;padding:20px;background:var(--panel);border:1px solid var(--line);border-radius:2px;font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:800;font-size:17px;transition:background .15s}
@@ -105,8 +128,14 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
   <div class="stage" id="stage">
     <div id="yt"></div>
     <div class="lid"><div class="groove"></div><div class="load"></div></div>
-    <div id="reader"></div>
-    <div class="reticle" id="reticle"></div>
+    <div id="lens"><i></i><i></i><i></i>
+      <div id="cam">
+        <div id="reader"></div><canvas id="freeze"></canvas>
+        <div class="reticle"><div class="frame"><div class="beam"></div>
+          <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M2 26V12A10 10 0 0 1 12 2H26M74 2H88A10 10 0 0 1 98 12V26M98 74V88A10 10 0 0 1 88 98H74M26 98H12A10 10 0 0 1 2 88V74"/></svg>
+        </div></div>
+      </div>
+    </div>
     <div class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <div class="status" id="status">Tap scan</div>
   </div>
@@ -237,10 +266,11 @@ if (!isBuild) {
   const scanBtn = document.getElementById('scan');
   const toggle  = document.getElementById('toggle');
   const reader  = document.getElementById('reader');
-  const reticle = document.getElementById('reticle');
+  const lens    = document.getElementById('lens'), cam = document.getElementById('cam'), freeze = document.getElementById('freeze');
+  const groove  = document.querySelector('.groove');
   const deck    = document.getElementById('deck');
 
-  let current = null, qr = null, scanning = false;
+  let current = null, scanning = false;
   let player = null, ytReady = false, playing = false, pending = null;
 
   // spinner in the middle of the record, from scan until the song starts
@@ -413,6 +443,7 @@ if (!isBuild) {
     deck.textContent = 'Card ' + t.id;
     setLoading(true);
     if (!ytReady) { pending = t; status.textContent = 'Loading player'; return; }
+    status.textContent = 'Loading song';
     player.loadVideoById({videoId: t.v, startSeconds: t.start || 0});
     // loadVideoById autoplays where allowed; if blocked, state stays unstarted
   }
@@ -436,33 +467,100 @@ if (!isBuild) {
     playing ? player.pauseVideo() : player.playVideo();
   });
 
+  // Opens or closes the scan window as growing circles centred on the record.
+  // An interrupted run carries on from wherever the circles are.
+  const layers = [...lens.children];                     // red, green, yellow, camera
+  function iris(open){
+    const L = lens.getBoundingClientRect(), g = groove.getBoundingClientRect();
+    const x = g.left + g.width / 2 - L.left, y = g.top + g.height / 2 - L.top;
+    const full = Math.hypot(Math.max(x, L.width - x), Math.max(y, L.height - y)) + 2;
+    const at = rad => 'circle(' + rad + 'px at ' + x + 'px ' + y + 'px)';
+    const calm = still.matches, end = at(open ? full : 0);
+    return Promise.all(layers.map((el, i) => {
+      const now = getComputedStyle(el).clipPath;
+      const from = / at /.test(now) ? now : at(open ? 0 : full);
+      el.getAnimations().forEach(a => a.cancel());
+      el.style.clipPath = end;
+      return el.animate({clipPath: [from, end]}, {
+        duration: calm ? 1 : open ? 720 : 520, delay: calm ? 0 : (open ? i : layers.length - 1 - i) * (open ? 62 : 48),
+        easing: open ? 'cubic-bezier(.65,0,.15,1)' : 'cubic-bezier(.6,0,.3,1)', fill: 'backwards'
+      }).finished.catch(() => {});
+    }));
+  }
+  function spinRate(rate){ groove.getAnimations().forEach(a => { if (a.animationName === 'spin') a.playbackRate = rate; }); }
+  // keep the last camera picture, so the camera can stop at once while the window closes
+  function freezeFrame(){
+    const v = reader.querySelector('video');
+    if (!v || !v.videoWidth) return;
+    const w = freeze.width = cam.clientWidth, h = freeze.height = cam.clientHeight;
+    const k = Math.max(w / v.videoWidth, h / v.videoHeight), vw = v.videoWidth * k, vh = v.videoHeight * k;
+    freeze.getContext('2d').drawImage(v, (w - vw) / 2, (h - vh) / 2, vw, vh);
+    freeze.classList.add('on');
+  }
+
+  // make the camera picture fill the window, before the scanner measures it
+  reader.addEventListener('loadedmetadata', e => {
+    const v = e.target;
+    if (v.videoWidth) reader.style.width = v.videoWidth * Math.max(cam.clientWidth / v.videoWidth, cam.clientHeight / v.videoHeight) + 'px';
+  }, true);
+  const frame = document.querySelector('.frame');
+  const scanBox = (w, h) => { const d = Math.floor(Math.min(w, h, Math.max(220, frame.offsetWidth * 1.2))); return {width: d, height: d}; };
+
+  const wait = ms => new Promise(ok => setTimeout(ok, ms));
+  let session = 0, opened = false, camIdle = Promise.resolve(), release = null;
   async function startScan(){
     if (scanning || !window.Html5Qrcode) return;
     scanning = true;
-    reader.classList.add('on'); reticle.classList.add('on');
-    scanBtn.textContent = 'Cancel'; status.textContent = 'Point at a card';
+    const my = ++session;
+    stage.classList.remove('hit'); stage.classList.add('opening'); spinRate(7);
+    scanBtn.textContent = 'Cancel'; status.textContent = 'Opening camera';
     setLoading(false);
     if (ytReady && current) player.pauseVideo();
-    qr = new Html5Qrcode('reader', {verbose:false});
+    await camIdle;                                       // the previous camera has to be off first
+    if (my !== session) return;
+    const q = new Html5Qrcode('reader', {verbose:false});
+    const run = q.start({facingMode:'environment'}, {fps:10, qrbox:scanBox},
+      decoded => { if (my === session) { stopScan(true); playTrack(idFromText(decoded)); } },
+      () => {});
+    release = async () => { try { await run; await q.stop(); q.clear(); } catch(e){} };
     try {
-      await qr.start({facingMode:'environment'}, {fps:10, qrbox:{width:240,height:240}},
-        decoded => { stopScan(); playTrack(idFromText(decoded)); },
-        () => {}
-      );
+      await run;
+      if (my !== session) return;
+      freeze.classList.remove('on');
+      lens.classList.add('on'); opened = true;
+      stage.classList.add('scanning'); status.textContent = 'Point at a card';
+      await iris(true);
+      if (my === session) { stage.classList.remove('opening'); spinRate(1); }
     } catch (e) {
-      scanning = false;
-      reader.classList.remove('on'); reticle.classList.remove('on');
+      if (my !== session) return;
+      scanning = false; release = null;
+      stage.classList.remove('opening'); spinRate(1);
       scanBtn.textContent = 'Scan';
       status.textContent = (e && /permission|NotAllowed/i.test(e.name || e)) ? 'Camera blocked \u2014 allow access' : 'Camera needs HTTPS';
     }
   }
-  async function stopScan(){
+  async function stopScan(hit){
     if (!scanning) return;
     scanning = false;
-    try { if (qr) { await qr.stop(); qr.clear(); } } catch(e){}
-    qr = null;
-    reader.classList.remove('on'); reticle.classList.remove('on');
+    const my = ++session;
     scanBtn.textContent = 'Scan';
+    if (!hit) status.textContent = current ? 'Paused' : 'Tap scan';
+    if (opened) freezeFrame();
+    if (release) { camIdle = release(); release = null; }
+    if (opened) {
+      if (hit) {
+        stage.classList.add('hit');
+        try { navigator.vibrate && navigator.vibrate(40); } catch(e){}
+        await wait(still.matches ? 0 : 300);
+        if (my !== session) return;
+      }
+      stage.classList.remove('scanning');
+      await iris(false);
+      if (my !== session) return;
+      opened = false; lens.classList.remove('on'); freeze.classList.remove('on');
+      if (!still.matches) groove.animate({scale: [1.1, .97, 1]}, {duration: 420, easing: 'ease-out'});
+    }
+    stage.classList.remove('opening', 'hit'); spinRate(1);
   }
   scanBtn.addEventListener('click', () => scanning ? stopScan() : startScan());
 
