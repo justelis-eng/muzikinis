@@ -30,10 +30,20 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
   background:radial-gradient(circle,var(--amber) 0 8%,transparent 8.5%),repeating-radial-gradient(circle,#1C1C24 0 2px,#0E0E13 2px 5px);
   box-shadow:0 0 0 1px #22222C;animation:spin 3.6s linear infinite;animation-play-state:paused}
 .playing .groove{animation-play-state:running}
+/* light streaks and a label mark, so the spin can be seen */
+.groove{position:relative}
+.groove::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(transparent 0 6%,rgba(232,228,218,.2) 12%,transparent 18% 56%,rgba(232,228,218,.13) 62%,transparent 68%);-webkit-mask:radial-gradient(circle closest-side,transparent 27%,#000 28%);mask:radial-gradient(circle closest-side,transparent 27%,#000 28%)}
+.groove::after{content:"";position:absolute;inset:37%;border-radius:50%;background:radial-gradient(circle closest-side,var(--ink) 0 11%,transparent 13%),linear-gradient(90deg,transparent 62%,var(--ink) 62% 86%,transparent 86%) center/100% 9% no-repeat,var(--amber)}
+.bars{position:absolute;bottom:46px;left:0;right:0;z-index:3;display:flex;justify-content:center;align-items:flex-end;gap:5px;height:30px;opacity:0;transition:opacity .3s}
+.playing .bars{opacity:1}
+.bars i{width:5px;height:100%;background:var(--amber);border-radius:1px;transform:scaleY(.15);transform-origin:bottom}
+.playing .bars i{animation:bar .9s ease-in-out infinite alternate}
+.bars i:nth-child(2){animation-duration:.62s!important}.bars i:nth-child(3){animation-duration:1.1s!important}.bars i:nth-child(4){animation-duration:.74s!important}.bars i:nth-child(5){animation-duration:.98s!important}
+@keyframes bar{from{transform:scaleY(.15)}to{transform:scaleY(1)}}
 @keyframes spin{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.groove{animation:none}}
+@media (prefers-reduced-motion:reduce){.groove{animation:none}.playing .bars i{animation:none;transform:scaleY(.6)}}
 .lid>*{grid-area:1/1}
-.load{width:min(24vw,92px);aspect-ratio:1;border-radius:50%;border:4px solid rgba(233,180,76,.18);border-top-color:var(--amber);opacity:0;transition:opacity .2s}
+.load{z-index:1;width:min(24vw,92px);aspect-ratio:1;border-radius:50%;border:4px solid rgba(233,180,76,.18);border-top-color:var(--amber);opacity:0;transition:opacity .2s}
 .loading .load{opacity:1;animation:spin .9s linear infinite}
 @media (prefers-reduced-motion:reduce){.loading .load{animation-duration:3s}}
 .vol{display:flex;align-items:stretch;border:1px solid var(--line);border-radius:2px;margin-bottom:12px}
@@ -68,6 +78,7 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
     <div class="lid"><div class="groove"></div><div class="load"></div></div>
     <div id="reader"></div>
     <div class="reticle" id="reticle"></div>
+    <div class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
     <div class="status" id="status">Tap scan</div>
   </div>
   <div class="vol" role="group" aria-label="Volume">
