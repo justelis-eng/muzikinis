@@ -47,12 +47,16 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 .loading .load{opacity:1;animation:spin .9s linear infinite}
 @media (prefers-reduced-motion:reduce){.loading .load{animation-duration:3s}}
 .vol{display:flex;align-items:stretch;border:1px solid var(--line);border-radius:2px;margin-bottom:12px}
-.vol button{width:76px;height:56px;font-size:26px;line-height:1;touch-action:manipulation}
+.vol button{width:60px;user-select:none;-webkit-user-select:none;height:56px;font-size:26px;line-height:1;touch-action:manipulation}
 .vol button:active{background:#15151C}
 .vol button:disabled{opacity:.3}
-.level{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;border:solid var(--line);border-width:0 1px}
-.level i{width:7px;height:20px;border-radius:1px;background:var(--line)}
-.level i.on{background:var(--amber)}
+.level{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:0 12px;border:solid var(--line);border-width:0 1px}
+.level input{flex:1;min-width:0;height:54px;margin:0;background:none;-webkit-appearance:none;appearance:none;cursor:pointer;touch-action:none}
+.level input::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--amber) var(--v,100%),var(--line) var(--v,100%))}
+.level input::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-8px;border-radius:50%;background:var(--paper)}
+.level input::-moz-range-track{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--amber) var(--v,100%),var(--line) var(--v,100%))}
+.level input::-moz-range-thumb{width:24px;height:24px;border:0;border-radius:50%;background:var(--paper)}
+.level output{width:3ch;text-align:right;font-size:14px;color:var(--dust)}
 .status{position:absolute;bottom:18px;font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:var(--dust);z-index:3;text-align:center;padding:0 20px}
 
 #reader{position:absolute;inset:0;z-index:5;display:none}
@@ -83,7 +87,7 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
   </div>
   <div class="vol" role="group" aria-label="Volume">
     <button id="volDown" aria-label="Quieter">&minus;</button>
-    <div class="level" id="level" aria-live="polite"></div>
+    <div class="level"><input type="range" id="level" min="0" max="100" step="1" aria-label="Volume"><output id="volNum"></output></div>
     <button id="volUp" aria-label="Louder">+</button>
   </div>
   <div class="transport">
@@ -207,21 +211,36 @@ if (!isBuild) {
     toggle.disabled = false; toggle.textContent = 'Play';
   }
 
-  // volume in 10 steps, remembered on this phone
-  const volDown = document.getElementById('volDown'), volUp = document.getElementById('volUp'), level = document.getElementById('level');
-  for (let i = 0; i < 10; i++) level.appendChild(document.createElement('i'));
-  let vol = 10;
-  try { const v = parseInt(localStorage.getItem('muzikinis-volume'), 10); if (v >= 0 && v <= 10) vol = v; } catch(e){}
+  // volume 0-100, remembered on this phone; drag for 1% steps, buttons 2%, hold to keep going
+  const volDown = document.getElementById('volDown'), volUp = document.getElementById('volUp');
+  const level = document.getElementById('level'), volNum = document.getElementById('volNum');
+  let vol = 100;
+  try {
+    const v = parseInt(localStorage.getItem('muzikinis-vol'), 10), old = parseInt(localStorage.getItem('muzikinis-volume'), 10);
+    if (v >= 0 && v <= 100) vol = v; else if (old >= 0 && old <= 10) vol = old * 10;
+  } catch(e){}
   function setVol(v){
-    vol = Math.max(0, Math.min(10, v));
-    [...level.children].forEach((b, i) => b.classList.toggle('on', i < vol));
-    level.setAttribute('aria-label', 'Volume ' + vol * 10 + '%');
-    volDown.disabled = vol === 0; volUp.disabled = vol === 10;
-    if (ytReady) player.setVolume(vol * 10);
-    try { localStorage.setItem('muzikinis-volume', vol); } catch(e){}
+    vol = Math.max(0, Math.min(100, v));
+    level.value = vol; volNum.textContent = vol;
+    level.style.setProperty('--v', 'calc(12px + (100% - 24px) * ' + vol / 100 + ')');
+    volDown.disabled = vol === 0; volUp.disabled = vol === 100;
+    if (ytReady) player.setVolume(vol);
+    try { localStorage.setItem('muzikinis-vol', vol); } catch(e){}
   }
-  volDown.addEventListener('click', () => setVol(vol - 1));
-  volUp.addEventListener('click', () => setVol(vol + 1));
+  level.addEventListener('input', () => setVol(Number(level.value)));
+  function holdable(btn, step){
+    let wait = null, rep = null;
+    const stop = () => { clearTimeout(wait); clearInterval(rep); };
+    btn.addEventListener('pointerdown', e => {
+      if (e.button) return;
+      stop(); setVol(vol + step);
+      wait = setTimeout(() => { rep = setInterval(() => { setVol(vol + step); if (btn.disabled) stop(); }, 80); }, 400);
+    });
+    ['pointerup','pointerleave','pointercancel'].forEach(n => btn.addEventListener(n, stop));
+    btn.addEventListener('contextmenu', e => e.preventDefault());
+    btn.addEventListener('click', e => { if (e.detail === 0) setVol(vol + step); });  // keyboard
+  }
+  holdable(volDown, -2); holdable(volUp, 2);
   setVol(vol);
 
   window.onYouTubeIframeAPIReady = () => {
