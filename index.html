@@ -45,6 +45,17 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.groove{animation:none}.playing .bars i{transform:scaleY(.6)}}
 .lid>*{grid-area:1/1}
+/* tonearm: same box as the record, turned by drawArm() */
+.arm{position:relative;z-index:2;width:min(62vw,240px);aspect-ratio:1;pointer-events:none}
+.arm svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#armTurn{filter:drop-shadow(7px 11px 5px rgba(0,0,0,.5));transition:filter .35s}
+.down #armTurn{filter:drop-shadow(2px 3px 1.5px rgba(0,0,0,.65))}
+#armBob{transform-origin:248px 22px;transform:scale(1.035);transition:transform .35s cubic-bezier(.3,1.5,.5,1)}
+.down #armBob{transform:none;animation:ride 1.8s .35s ease-in-out infinite}
+@keyframes ride{0%,100%{transform:rotate(0)}30%{transform:rotate(.45deg)}65%{transform:rotate(-.35deg)}}
+#trail{opacity:0;transition:opacity .15s}
+.down #trail{opacity:1;transition:opacity .5s .2s}
+@media (prefers-reduced-motion:reduce){.down #armBob{animation:none}}
 .load{z-index:1;width:min(24vw,92px);aspect-ratio:1;border-radius:50%;border:4px solid rgba(233,180,76,.18);border-top-color:var(--amber);opacity:0;transition:opacity .2s}
 .loading .load{opacity:1;animation:spin .9s linear infinite}
 @media (prefers-reduced-motion:reduce){.loading .load{animation-duration:3s}}
@@ -60,7 +71,7 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 .level input::-moz-range-thumb{width:24px;height:24px;border:0;border-radius:50%;background:var(--paper)}
 .level output{width:3ch;text-align:right;font-size:14px;color:var(--dust)}
 /* short screens: lift and shrink the record so it stays clear of the bars */
-@media (max-height:800px){.lid{padding-bottom:92px}.groove{width:min(62vw,240px,max(90px,calc(100dvh - 480px)))}}
+@media (max-height:800px){.lid{padding-bottom:92px}.groove,.arm{width:min(62vw,240px,max(90px,calc(100dvh - 480px)))}}
 .seek{flex:none;border:1px solid var(--line);border-radius:2px;background:var(--panel);margin-bottom:12px}
 .level.seek output{width:auto;min-width:4ch}
 .seek #posNow{text-align:left}
@@ -127,7 +138,20 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
   <div class="eyebrow" id="deck">Muzikinis</div>
   <div class="stage" id="stage">
     <div id="yt"></div>
-    <div class="lid"><div class="groove"></div><div class="load"></div></div>
+    <div class="lid"><div class="groove"></div>
+      <div class="arm" aria-hidden="true"><svg viewBox="0 0 240 240">
+        <g id="trail" fill="none" stroke="#EBA24A" stroke-linecap="round"></g>
+        <circle cx="248" cy="22" r="18" fill="#201F1D" stroke="#5E5B55"/>
+        <g id="armTurn"><g id="armBob">
+          <rect x="241" y="-7" width="14" height="15" rx="3" fill="#7B766B"/><rect x="241" y="-2" width="14" height="2" fill="#4A4741"/>
+          <path d="M248 6V138" stroke="#B9B2A2" stroke-width="4.5"/><path d="M246.8 8V138" stroke="#FFF9EC" stroke-width="1.2"/>
+          <path d="M243.5 134h9l1.5 24a3 3 0 0 1-3 3h-6a3 3 0 0 1-3-3z" fill="#EBA24A"/><path d="M243 142h10.3" stroke="#A86D25"/>
+          <path d="M246 161h4l-2 11z" fill="#FFF3DC"/>
+          <path d="M253 150l9-3" stroke="#D9D1BF" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="248" cy="22" r="10" fill="#353432" stroke="#EBA24A" stroke-width="2"/><circle cx="248" cy="22" r="3" fill="#EBA24A"/>
+        </g></g>
+      </svg></div>
+      <div class="load"></div></div>
     <div id="lens"><i></i><i></i><i></i>
       <div id="cam">
         <div id="reader"></div><canvas id="freeze"></canvas>
@@ -318,17 +342,43 @@ if (!isBuild) {
   holdable(volDown, -2); holdable(volUp, 2);
   setVol(vol);
 
+  // Tonearm. 0 degrees = parked beside the record, 11.4 = outer edge, 38.4 = next to the label.
+  // It follows the position in the song, also while the slider is dragged.
+  const armTurn = document.getElementById('armTurn'), trail = document.getElementById('trail');
+  let armOn = false, armFrac = 0, armNow = 0, armRaf = 0;
+  trail.innerHTML = [[1.6,.9],[1.3,.5],[1,.25]].map(k => '<circle cx="120" cy="120" stroke-width="' + k[0] + '" stroke-opacity="' + k[1] + '"/>').join('');
+  function drawArm(){
+    const goal = armOn ? 11.4 + 27 * armFrac : 0, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const gap = goal - armNow;
+    armNow = calm || Math.abs(gap) < .02 ? goal : armNow + Math.sign(gap) * Math.min(Math.abs(gap) * .1, 1.1);
+    armTurn.setAttribute('transform', 'rotate(' + armNow.toFixed(3) + ' 248 22)');
+    const down = armOn && Math.abs(goal - armNow) < .5;  // needle touches only once it is in place
+    stage.classList.toggle('down', down);
+    if (down) {                                          // lit groove just after the needle
+      const a = armNow * Math.PI / 180, dx = 248 - 150 * Math.sin(a) - 120, dy = 22 + 150 * Math.cos(a) - 120;
+      const rad = Math.hypot(dx, dy), deg = Math.atan2(dy, dx) * 180 / Math.PI, round = 2 * Math.PI * rad;
+      [...trail.children].forEach((c, i) => {
+        c.setAttribute('r', rad.toFixed(2));
+        c.setAttribute('stroke-dasharray', (round * .055).toFixed(2) + ' ' + round.toFixed(2));
+        c.setAttribute('transform', 'rotate(' + (deg + 2 + i * 22).toFixed(2) + ' 120 120)');
+      });
+    }
+    armRaf = armNow !== goal ? requestAnimationFrame(drawArm) : 0;
+  }
+  function moveArm(on){ if (on !== undefined) armOn = on; if (!armRaf) armRaf = requestAnimationFrame(drawArm); }
+
   // position in the song; the jump happens when the finger lifts
   const seek = document.getElementById('seek'), posNow = document.getElementById('posNow');
   let dragging = false, seekHold = 0;
   const mmss = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
   function drawPos(t, dur){
     seek.max = Math.max(1, Math.floor(dur)); seek.value = Math.min(t, dur);
+    armFrac = dur ? Math.min(1, t / dur) : 0; moveArm();
     posNow.textContent = mmss(t);
     seek.setAttribute('aria-valuetext', mmss(t));
     seek.style.setProperty('--v', 'calc(12px + (100% - 24px) * ' + (dur ? Math.min(1, t / dur) : 0) + ')');
   }
-  function resetPos(){ dragging = false; seekHold = 0; seek.disabled = true; drawPos(0, 0); }
+  function resetPos(){ dragging = false; seekHold = 0; seek.disabled = true; armOn = false; drawPos(0, 0); }
   function updatePos(){
     if (!ytReady || seek.disabled || dragging || Date.now() < seekHold) return;
     drawPos(player.getCurrentTime() || 0, player.getDuration() || 0);
@@ -413,6 +463,7 @@ if (!isBuild) {
           playing = (e.data === YT.PlayerState.PLAYING);
           if (playing && !was) beat0 = performance.now() / 1000;
           runBars();
+          if (playing) moveArm(true); else if (e.data === YT.PlayerState.PAUSED || e.data === YT.PlayerState.ENDED) moveArm(false);
           if (playing && seek.disabled && player.getDuration() > 0) { seek.disabled = false; updatePos(); }
           if (e.data === YT.PlayerState.BUFFERING) setLoading(true);
           else if (playing || e.data === YT.PlayerState.PAUSED || e.data === YT.PlayerState.ENDED) setLoading(false);
