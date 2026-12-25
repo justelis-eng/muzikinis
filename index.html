@@ -52,7 +52,7 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 .down #armTurn{filter:drop-shadow(2px 3px 1.5px rgba(0,0,0,.65))}
 /* invisible touch area over the record and arm. Must be an HTML box: browsers ignore touch-action on
    shapes inside an SVG and would turn the drag into a page scroll */
-#grip{position:absolute;inset:-12% -22% -6% -8%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab}
+#grip{position:absolute;inset:-12% -22% -6% -8%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .ready #grip{pointer-events:auto}
 .held #grip{cursor:grabbing}
 #armTurn:focus{outline:none}#armTurn:focus-visible #armBob{filter:drop-shadow(0 0 4px var(--amber))}
@@ -365,10 +365,10 @@ if (!isBuild) {
   }
   function moveArm(on){ if (on !== undefined) armOn = on; if (!armRaf) armRaf = requestAnimationFrame(drawArm); }
 
-  // Position in the song. Drag sideways anywhere on the record or arm (left = forward) to jump: the song moves when the needle is let go.
+  // Position in the song. Drag the arm to jump: the song moves when the needle is let go.
   // Dropping it on the record also starts a paused song; putting it back beside the record pauses.
   const arm = document.querySelector('.arm'), grip = document.getElementById('grip');
-  let canSeek = false, dur = 0, pos = 0, seekHold = 0, grabX = 0, grabArm = 0, moved = false, statusWas = '';
+  let canSeek = false, dur = 0, pos = 0, seekHold = 0, grabX = 0, grabY = 0, grabArm = 0, moved = false, statusWas = '';
   const mmss = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
   function drawPos(t){
     pos = t; armFrac = dur ? Math.min(1, t / dur) : 0; moveArm();
@@ -392,22 +392,31 @@ if (!isBuild) {
     seekHold = Date.now() + 1200;                        // give YouTube a moment, so the arm doesn't jump back
     drawPos(Math.max(0, Math.min(dur - 1, t))); player.seekTo(pos, true);
   }
+  // where a touch is, seen from the arm's pivot: angle (0 = straight down) and distance, in drawing units
+  function fromPivot(e){
+    const b = arm.getBoundingClientRect(), k = b.width / 240, x = b.left + 248 * k - e.clientX, y = e.clientY - b.top - 22 * k;
+    return {deg: Math.atan2(x, y) * 180 / Math.PI, len: Math.hypot(x, y) / k, k: k};
+  }
+  // on the arm = within 26 px of it, a fingertip's width; not at the pivot, where it can't be turned
+  function onArm(e){
+    const p = fromPivot(e), a = (p.deg - armNow) * Math.PI / 180, along = p.len * Math.cos(a), side = Math.abs(p.len * Math.sin(a));
+    const past = Math.max(0, along - 150);
+    return along > 45 && Math.hypot(side, past) * p.k <= 26;
+  }
   const angleTime = () => Math.max(0, Math.min(1, (armNow - 11.4) / 27)) * dur;
   const onRecord = () => armNow > 7;
   grip.addEventListener('pointerdown', e => {
-    if (!canSeek || scanning || e.button) return;
+    if (!canSeek || scanning || e.button || !onArm(e)) return;
     e.preventDefault(); grip.setPointerCapture(e.pointerId);
-    dragging = true; moved = false; grabX = e.clientX; grabArm = armNow;
+    dragging = true; moved = false; grabX = e.clientX; grabY = e.clientY; grabArm = armNow - fromPivot(e).deg;
   });
   grip.addEventListener('pointermove', e => {
     if (!dragging) return;
-    const dx = e.clientX - grabX;
     if (!moved) {
-      if (Math.abs(dx) < 6) return;                      // a tap does nothing
+      if (Math.hypot(e.clientX - grabX, e.clientY - grabY) < 6) return;                      // a tap does nothing
       moved = true; statusWas = status.textContent; stage.classList.add('held');
     }
-    // the needle keeps pace with the finger: 150 = arm length in drawing units
-    armNow = Math.max(0, Math.min(38.4, grabArm - dx / (150 * arm.getBoundingClientRect().width / 240) * 57.3)); moveArm();
+    armNow = Math.max(0, Math.min(38.4, fromPivot(e).deg + grabArm)); moveArm();     // stays under the finger
     status.textContent = onRecord() ? mmss(angleTime()) : 'Let go to stop';
   });
   function letGo(cancelled){
@@ -422,6 +431,7 @@ if (!isBuild) {
   }
   grip.addEventListener('pointerup', () => letGo(false));
   grip.addEventListener('pointercancel', () => letGo(true));
+  grip.addEventListener('lostpointercapture', () => letGo(true));
   armTurn.addEventListener('keydown', e => {
     const step = {ArrowRight: 5, ArrowUp: 5, ArrowLeft: -5, ArrowDown: -5}[e.key];
     if (step && canSeek && !dragging) { e.preventDefault(); seekTo(pos + step); }
