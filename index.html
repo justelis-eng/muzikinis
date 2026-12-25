@@ -25,10 +25,10 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 .stage{position:relative;flex:1;margin:26px 0;border-radius:2px;overflow:hidden;background:#111117;display:grid;place-items:center;isolation:isolate}
 #yt{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
 #yt iframe{width:100%;height:100%;border:0}
-.lid{position:absolute;inset:0;z-index:2;background:repeating-linear-gradient(115deg,#111117 0 9px,#0D0D12 9px 18px);display:grid;place-items:center}
+.lid{position:absolute;inset:0;z-index:2;background:radial-gradient(circle at 50% 45%,rgba(232,228,218,.13),transparent 70%),repeating-linear-gradient(115deg,#34343F 0 9px,#2F2F39 9px 18px);display:grid;place-items:center}
 .groove{width:min(62vw,240px);aspect-ratio:1;border-radius:50%;
-  background:radial-gradient(circle,var(--amber) 0 8%,transparent 8.5%),repeating-radial-gradient(circle,#1C1C24 0 2px,#0E0E13 2px 5px);
-  box-shadow:0 0 0 1px #22222C;animation:spin 3.6s linear infinite;animation-play-state:paused}
+  background:radial-gradient(circle,var(--amber) 0 8%,transparent 8.5%),repeating-radial-gradient(circle,#24242C 0 1.5px,#08080B 1.5px 5px);
+  box-shadow:0 0 0 2px #050507,0 0 0 3px #6A6874,0 0 30px 4px rgba(0,0,0,.5);animation:spin 3.6s linear infinite;animation-play-state:paused}
 .playing .groove{animation-play-state:running}
 /* light streaks and a label mark, so the spin can be seen */
 .groove{position:relative}
@@ -57,7 +57,7 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 .level input::-moz-range-track{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--amber) var(--v,100%),var(--line) var(--v,100%))}
 .level input::-moz-range-thumb{width:24px;height:24px;border:0;border-radius:50%;background:var(--paper)}
 .level output{width:3ch;text-align:right;font-size:14px;color:var(--dust)}
-.status{position:absolute;bottom:18px;font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:var(--dust);z-index:3;text-align:center;padding:0 20px}
+.status{position:absolute;bottom:18px;font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:var(--paper);z-index:3;text-align:center;padding:0 20px}
 
 #reader{position:absolute;inset:0;z-index:5;display:none}
 #reader.on{display:block}
