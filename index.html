@@ -113,7 +113,6 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
   <div class="level seek">
     <output id="posNow">0:00</output>
     <input type="range" id="seek" min="0" max="1" step="1" value="0" aria-label="Position in the song" disabled>
-    <output id="posEnd">0:00</output>
   </div>
   <div class="vol" role="group" aria-label="Volume">
     <button id="volDown" aria-label="Quieter">&minus;</button>
@@ -290,12 +289,12 @@ if (!isBuild) {
   setVol(vol);
 
   // position in the song; the jump happens when the finger lifts
-  const seek = document.getElementById('seek'), posNow = document.getElementById('posNow'), posEnd = document.getElementById('posEnd');
+  const seek = document.getElementById('seek'), posNow = document.getElementById('posNow');
   let dragging = false, seekHold = 0;
   const mmss = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
   function drawPos(t, dur){
     seek.max = Math.max(1, Math.floor(dur)); seek.value = Math.min(t, dur);
-    posNow.textContent = mmss(t); posEnd.textContent = mmss(dur);
+    posNow.textContent = mmss(t);
     seek.setAttribute('aria-valuetext', mmss(t));
     seek.style.setProperty('--v', 'calc(12px + (100% - 24px) * ' + (dur ? Math.min(1, t / dur) : 0) + ')');
   }
