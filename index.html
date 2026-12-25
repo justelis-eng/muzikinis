@@ -179,7 +179,7 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 
 <dialog class="sheet" id="braveHelp" aria-labelledby="braveTitle">
   <h2 id="braveTitle">No ads with Brave</h2>
-  <p>YouTube sometimes plays an ad before the song. The game can't skip it, but the free Brave browser blocks these ads.</p>
+  <p>YouTube sometimes plays an ad before the song. The game mutes it but can't skip it. The free Brave browser blocks these ads.</p>
   <ol>
     <li><b>Install Brave.</b>
       <a class="btn btn--go" id="braveGet" target="_blank" rel="noopener">Get Brave</a></li>
@@ -300,7 +300,7 @@ if (!isBuild) {
   function setLoading(on){
     clearTimeout(loadTimer);
     stage.classList.toggle('loading', on);
-    if (on) loadTimer = setTimeout(tapPlay, 15000);
+    if (on) loadTimer = setTimeout(tapPlay, 35000);   // blocked autoplay is reported at once; an ad can take 30 s
   }
   function tapPlay(){
     setLoading(false);
@@ -321,7 +321,7 @@ if (!isBuild) {
     level.value = vol; volNum.textContent = vol;
     level.style.setProperty('--v', 'calc(12px + (100% - 24px) * ' + vol / 100 + ')');
     volDown.disabled = vol === 0; volUp.disabled = vol === 100;
-    if (ytReady) player.setVolume(vol);
+    if (ytReady) applyVol();
     try { localStorage.setItem('muzikinis-vol', vol); } catch(e){}
   }
   level.addEventListener('input', () => setVol(Number(level.value)));
@@ -380,7 +380,7 @@ if (!isBuild) {
   }
   function resetPos(){ dragging = false; stage.classList.remove('held'); seekHold = 0; dur = 0; armOn = false; setSeek(false); drawPos(0); }
   function updatePos(){
-    if (ytReady && current && playing) {                 // YouTube can report the length late
+    if (ytReady && current && heard()) {                 // YouTube can report the length late
       dur = player.getDuration() || dur;
       if (dur && !canSeek) setSeek(true);
     }
@@ -441,8 +441,8 @@ if (!isBuild) {
     const kick = Math.exp(-ph * 7);
     const snare = Math.floor(t / spb) % 2 ? Math.exp(-ph * 9) : 0;
     const hat = Math.exp(-(ph % (spb / 2)) * 16);
-    const loud = playing ? .35 + .65 * Math.sqrt(vol / 100) : 0;
-    let busy = playing;
+    const loud = heard() ? .35 + .65 * Math.sqrt(vol / 100) : 0;
+    let busy = heard();
     barEls.forEach((el, i) => {
       const b = i / (barEls.length - 1);              // 0 = bass ... 1 = treble
       phase[i] += .03 + b * .22 * Math.random();
@@ -489,6 +489,41 @@ if (!isBuild) {
     braveLink.hidden = brave;
   })();
 
+  // YouTube ads. A page can't see or skip them, so guess: during an ad the player runs but the
+  // song's own time stands still. Volume is 0 from loading until the song's time really moves.
+  // (Volume, not mute(): un-muting without a tap makes some phones stop the video.)
+  let songOn = false, startAt = 0, loadAt = 0, firstPlay = 0, base = null, high = 0, lastMove = 0;
+  const heard = () => playing && songOn;
+  function applyVol(){ player.setVolume(songOn || !current ? vol : 0); }
+  function showState(){
+    stage.classList.toggle('playing', heard());
+    if (playing) { setLoading(!songOn); if (!songOn) clearTimeout(loadTimer); else status.textContent = 'Playing'; }
+    if (heard()) { moveArm(true); updatePos(); }
+    runBars();
+  }
+  function waitForSong(from){ songOn = false; startAt = from; loadAt = Date.now(); firstPlay = 0; base = null; if (ytReady) applyVol(); }
+  function songStarts(){ songOn = true; high = player.getCurrentTime() || 0; lastMove = Date.now(); beat0 = performance.now() / 1000; applyVol(); showState(); }
+  setInterval(() => {
+    if (!ytReady || !current || dragging) return;
+    const now = Date.now();
+    if (!playing) {
+      base = null; lastMove = now;
+      if (!songOn && !scanning && stage.classList.contains('loading') && now - loadAt > 4000) { status.textContent = 'Song starts soon'; toggle.disabled = false; }
+      return;
+    }
+    const t = player.getCurrentTime() || 0;
+    if (base === null || Math.abs(t - high) > 2) { base = high = t; lastMove = now; }
+    else if (t > high + .3) { high = t; lastMove = now; }
+    if (!songOn) {
+      firstPlay = firstPlay || now;
+      if (t < base) base = t;
+      if (t - base >= (t >= startAt - 1 ? .5 : 10) || now - firstPlay > 75000) songStarts();   // never stay silent for good
+      else if (now - firstPlay > 1300) status.textContent = 'Ad \u2013 song starts soon';
+    } else if (now - lastMove > 1800 && !document.hidden) {                                // ad in the middle of a song
+      waitForSong(0); showState(); moveArm(false);
+    }
+  }, 150);
+
   window.onYouTubeIframeAPIReady = () => {
     player = new YT.Player('yt', {
       host: 'https://www.youtube-nocookie.com',
@@ -498,17 +533,14 @@ if (!isBuild) {
         onStateChange: e => {
           const was = playing;
           playing = (e.data === YT.PlayerState.PLAYING);
-          if (playing && !was) beat0 = performance.now() / 1000;
-          runBars();
-          if (playing) moveArm(true); else if (e.data === YT.PlayerState.PAUSED || e.data === YT.PlayerState.ENDED) moveArm(false);
-          updatePos();
+          if (playing && !was) { beat0 = performance.now() / 1000; base = null; lastMove = Date.now(); }
+          if (e.data === YT.PlayerState.PAUSED || e.data === YT.PlayerState.ENDED) moveArm(false);
           if (e.data === YT.PlayerState.BUFFERING) setLoading(true);
-          else if (playing || e.data === YT.PlayerState.PAUSED || e.data === YT.PlayerState.ENDED) setLoading(false);
-          stage.classList.toggle('playing', playing);
+          else if (e.data === YT.PlayerState.PAUSED || e.data === YT.PlayerState.ENDED) setLoading(false);
+          showState();
           toggle.disabled = false;
           toggle.textContent = playing ? 'Pause' : 'Play';
-          if (e.data === YT.PlayerState.PLAYING) status.textContent = 'Playing';
-          else if (e.data === YT.PlayerState.PAUSED) status.textContent = scanning ? 'Point at a card' : 'Paused';
+          if (e.data === YT.PlayerState.PAUSED) status.textContent = scanning ? 'Point at a card' : 'Paused';
           else if (e.data === YT.PlayerState.ENDED) status.textContent = 'Scan the next card';
           else if (e.data === YT.PlayerState.BUFFERING) status.textContent = 'Buffering';
         },
@@ -532,6 +564,7 @@ if (!isBuild) {
     setLoading(true);
     if (!ytReady) { pending = t; status.textContent = 'Loading player'; return; }
     status.textContent = 'Loading song';
+    waitForSong(t.start || 0);
     player.loadVideoById({videoId: t.v, startSeconds: t.start || 0});
     // loadVideoById autoplays where allowed; if blocked, state stays unstarted
   }
