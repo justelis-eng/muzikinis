@@ -74,12 +74,15 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 .reticle.on{display:grid}
 .reticle::after{content:"";width:min(64vw,260px);aspect-ratio:1;border:2px solid var(--amber);border-radius:6px;box-shadow:0 0 0 100vmax rgba(14,13,12,.55)}
 
-.transport{display:flex;gap:12px}
+.transport{display:flex;gap:10px}
+.transport .btn{min-width:0;padding:20px 4px}
 .btn{flex:1;padding:20px;background:var(--panel);border:1px solid var(--line);border-radius:2px;font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:800;font-size:17px;transition:background .15s}
 .btn:active{background:var(--press)}
 .btn--go{background:var(--amber);color:var(--ink);border-color:var(--amber)}
 #toggle{background:var(--green);border-color:var(--green)}
 #toggle:active{background:#185445}
+#random{background:var(--red);border-color:var(--red)}
+#random:active{background:#87202F}
 .btn--go:active{background:#CC8936}
 .btn:disabled{opacity:.35}
 
@@ -122,6 +125,7 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
   <div class="transport">
     <button class="btn btn--go" id="scan">Scan</button>
     <button class="btn" id="toggle" disabled>Pause</button>
+    <button class="btn" id="random" aria-label="Play a random song">Random</button>
   </div>
   <button class="brave" id="braveLink" hidden>Hearing ads? Play in Brave</button>
 </main>
@@ -396,6 +400,7 @@ if (!isBuild) {
         },
         onAutoplayBlocked: tapPlay,
         onError: e => {
+          if (randomTries > 0 && [2, 5, 100, 101, 150].includes(e.data)) { randomTries--; nextRandom(); return; }
           setLoading(false);
           const local = location.protocol !== 'https:' || /^[\d.]+$|^localhost$/.test(location.hostname);
           status.textContent = local && (e.data === 101 || e.data === 150 || e.data === 153)
@@ -420,6 +425,7 @@ if (!isBuild) {
   // Turn a scanned card into a YouTube video id, then play it.
   // The card's number is looked up in SONGS, so no server is needed.
   function playTrack(code){
+    code = String(code).toLowerCase();
     if (/^\d+$/.test(code)) code = 'muzikinis' + code;   // ?t=62 still means edition 1
     const c = String(code).match(/^(muzikinis|muz2dalis)(\d+)$/i);
     if (!c) { deck.textContent = 'Muzikinis'; status.textContent = 'Not a game card'; return; }
@@ -427,9 +433,27 @@ if (!isBuild) {
     deck.textContent = 'Card ' + id;
     const song = SONGS[c[1].toLowerCase()][Number(c[2]) - 1];
     if (!song) { status.textContent = 'Card ' + id + ' is not in the list'; return; }
+    markPlayed(c[1] + c[2]);
     const s = song.split('@');
     play({id:id, v:s[0], start:Number(s[1]) || 0});
   }
+
+  // Random song from both editions. Songs already played (also scanned ones) are
+  // remembered on this phone and don't come up again until all have been used.
+  const ALL = Object.keys(SONGS).flatMap(ed => SONGS[ed].map((_, i) => ed + (i + 1)));
+  let randomTries = 0;                                   // dead videos to skip before giving up
+  function getPlayed(){ try { return new Set(JSON.parse(localStorage.getItem('muzikinis-played')) || []); } catch(e){ return new Set(); } }
+  function markPlayed(code){
+    const p = getPlayed(); p.add(code);
+    try { localStorage.setItem('muzikinis-played', JSON.stringify([...p])); } catch(e){}
+  }
+  function nextRandom(){
+    const p = getPlayed();
+    let left = ALL.filter(c => !p.has(c));
+    if (!left.length) { try { localStorage.removeItem('muzikinis-played'); } catch(e){} left = ALL; }
+    playTrack(left[Math.floor(Math.random() * left.length)]);
+  }
+  document.getElementById('random').addEventListener('click', () => { stopScan(); randomTries = 5; nextRandom(); });
 
   toggle.addEventListener('click', () => {
     if (!player || !current) return;
@@ -446,7 +470,7 @@ if (!isBuild) {
     qr = new Html5Qrcode('reader', {verbose:false});
     try {
       await qr.start({facingMode:'environment'}, {fps:10, qrbox:{width:240,height:240}},
-        decoded => { stopScan(); playTrack(idFromText(decoded)); },
+        decoded => { stopScan(); randomTries = 0; playTrack(idFromText(decoded)); },
         () => {}
       );
     } catch (e) {
