@@ -419,6 +419,7 @@ if (!isBuild) {
   }
   setInterval(updatePos, 500);
   function seekTo(t){
+    quietUntil = Date.now() + 4000; lastMove = Date.now();
     seekHold = Date.now() + 1200;                        // give YouTube a moment, so the arm doesn't jump back
     drawPos(Math.max(0, Math.min(dur - 1, t))); player.seekTo(pos, true);
   }
@@ -577,6 +578,7 @@ if (!isBuild) {
   // song's own time stands still. Volume is 0 from loading until the song's time really moves.
   // (Volume, not mute(): un-muting without a tap makes some phones stop the video.)
   let songOn = false, startAt = 0, loadAt = 0, firstPlay = 0, base = null, high = 0, lastMove = 0;
+  let rested = false, quietUntil = 0, resumeTimer;       // paused since it last played; needle just moved
   const heard = () => playing && songOn;
   function applyVol(){ player.setVolume(songOn || !current ? vol : 0); }
   function showState(){
@@ -585,7 +587,7 @@ if (!isBuild) {
     if (heard()) { moveArm(true); updatePos(); }
     runBars();
   }
-  function waitForSong(from){ songOn = false; startAt = from; loadAt = Date.now(); firstPlay = 0; base = null; if (ytReady) applyVol(); }
+  function waitForSong(from){ clearTimeout(resumeTimer); rested = false; quietUntil = 0; songOn = false; startAt = from; loadAt = Date.now(); firstPlay = 0; base = null; if (ytReady) applyVol(); }
   function songStarts(){ songOn = true; high = player.getCurrentTime() || 0; lastMove = Date.now(); beat0 = performance.now() / 1000; applyVol(); showState(); }
   setInterval(() => {
     if (!ytReady || !current || dragging) return;
@@ -619,14 +621,19 @@ if (!isBuild) {
           playing = (e.data === YT.PlayerState.PLAYING);
           if (playing && !was) { beat0 = performance.now() / 1000; base = null; lastMove = Date.now(); }
           if (e.data === YT.PlayerState.PAUSED || e.data === YT.PlayerState.ENDED) moveArm(false);
-          if (e.data === YT.PlayerState.BUFFERING) setLoading(true);
+          // after a pause or a moved needle YouTube buffers for a moment: no cleaning then, only if it really takes long
+          clearTimeout(resumeTimer);
+          const resuming = (rested || Date.now() < quietUntil) && songOn && e.data === YT.PlayerState.BUFFERING;
+          if (e.data === YT.PlayerState.PAUSED) rested = true; else if (playing) rested = false;
+          if (resuming) resumeTimer = setTimeout(() => { setLoading(true); status.textContent = 'Buffering'; }, 2500);
+          else if (e.data === YT.PlayerState.BUFFERING) setLoading(true);
           else if (e.data === YT.PlayerState.PAUSED || e.data === YT.PlayerState.ENDED) setLoading(false);
           showState();
           toggle.disabled = false;
           toggle.textContent = playing ? 'Pause' : 'Play';
           if (e.data === YT.PlayerState.PAUSED) status.textContent = scanning ? 'Point at a card' : 'Paused';
           else if (e.data === YT.PlayerState.ENDED) status.textContent = 'Scan the next card';
-          else if (e.data === YT.PlayerState.BUFFERING) status.textContent = 'Buffering';
+          else if (e.data === YT.PlayerState.BUFFERING && !resuming) status.textContent = 'Buffering';
         },
         onAutoplayBlocked: tapPlay,
         onError: e => {
