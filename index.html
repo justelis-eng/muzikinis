@@ -25,7 +25,7 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 
 #play{display:none;min-height:100dvh;flex-direction:column;padding:28px 22px calc(28px + env(safe-area-inset-bottom))}
 #play.on{display:flex}
-.stage{position:relative;flex:1;margin:26px 0;clip-path:inset(0 -22px);display:grid;place-items:center;isolation:isolate}
+.stage{position:relative;flex:1;margin:26px 0;clip-path:inset(-40px -22px 0);display:grid;place-items:center;isolation:isolate}
 #yt{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
 #yt iframe{width:100%;height:100%;border:0}
 .lid{position:absolute;inset:0;z-index:2;background:var(--grey);display:grid;place-items:center}
@@ -78,6 +78,29 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 .brush.up{filter:drop-shadow(7px 14px 7px rgba(0,0,0,.45))}
 .loading .brush{transform:none}
 @media (prefers-reduced-motion:reduce){.loading .dust,.loading .dust circle,.loading .groove{animation:none}}
+/* second look: a cassette. Everything in it is moved by drawTape() */
+.top{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;height:14px}
+.skins{display:flex;gap:2px;margin-right:-8px}
+.skins button{width:46px;height:44px;display:grid;place-items:center;color:var(--dust);opacity:.6;touch-action:manipulation}
+.skins button[aria-pressed=true]{color:var(--amber);opacity:1}
+.skins svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7}
+.tape{display:none;position:relative;z-index:2;width:min(84vw,330px);aspect-ratio:330/250;pointer-events:none}
+.skin-tape .tape{display:block}
+.skin-tape .groove,.skin-tape .arm,.skin-tape .wipe{display:none}
+.tape svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;transition:scale .5s cubic-bezier(.2,1.4,.4,1)}
+.opening .tape svg{scale:1.05}
+#shell{filter:drop-shadow(0 9px 9px rgba(0,0,0,.5))}
+#pencil{filter:drop-shadow(2px 4px 2px rgba(0,0,0,.55));transition:filter .2s}
+.held #pencil{filter:drop-shadow(8px 13px 5px rgba(0,0,0,.45))}
+#pencil:focus{outline:none}#pencil:focus-visible{filter:drop-shadow(0 0 4px var(--amber))}
+#twirl{filter:drop-shadow(5px 9px 5px rgba(0,0,0,.5))}
+/* a small nudge when a song starts, to show that the pencil can be picked up */
+.ready #nudge{animation:nudge .7s .9s ease-in-out}
+@keyframes nudge{0%,100%{transform:none}25%{transform:translate(0,-5px) rotate(-2.5deg)}60%{transform:translate(0,-2px) rotate(2deg)}}
+#pencilGrip{position:absolute;left:12%;right:12%;top:76%;bottom:-10%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.ready #pencilGrip{pointer-events:auto}
+.label{font-family:"Segoe Print","Bradley Hand",cursive;font-size:21px;font-weight:700;fill:#2B4A7A}
+@media (prefers-reduced-motion:reduce){.ready #nudge{animation:none}}
 .vol{display:flex;align-items:stretch;background:var(--panel);border:1px solid var(--line);border-radius:2px;margin-bottom:12px}
 .vol button{width:60px;user-select:none;-webkit-user-select:none;height:56px;font-size:26px;line-height:1;touch-action:manipulation}
 .vol button:active{background:var(--press)}
@@ -90,7 +113,7 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 .level input::-moz-range-thumb{width:24px;height:24px;border:0;border-radius:50%;background:var(--paper)}
 .level output{width:3ch;text-align:right;font-size:14px;color:var(--dust)}
 /* short screens: lift and shrink the record so it stays clear of the bars */
-@media (max-height:735px){.lid{padding-bottom:92px}.groove,.arm,.wipe{width:min(62vw,240px,max(90px,calc(100dvh - 412px)))}}
+@media (max-height:735px){.lid{padding-bottom:92px}.groove,.arm,.wipe{width:min(62vw,240px,max(90px,calc(100dvh - 412px)))}.tape{width:min(84vw,330px,max(120px,calc((100dvh - 412px)*1.32)))}}
 .status{position:absolute;bottom:18px;font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:var(--paper);z-index:7;text-shadow:0 1px 5px rgba(14,13,12,.75);text-align:center;padding:0 20px}
 
 /* scan window: the record opens like a lens. Ring colours grow out of the label, then the camera */
@@ -150,7 +173,13 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 <body>
 
 <main id="play">
-  <div class="eyebrow" id="deck">Muzikinis</div>
+  <div class="top">
+    <div class="eyebrow" id="deck">Muzikinis</div>
+    <div class="skins" role="group" aria-label="Look">
+      <button data-skin="vinyl" aria-label="Record" aria-pressed="true"><svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="10"/><circle cx="13" cy="13" r="3.6"/><circle cx="13" cy="13" r=".6" fill="currentColor"/></svg></button>
+      <button data-skin="tape" aria-label="Cassette" aria-pressed="false"><svg viewBox="0 0 26 26"><rect x="2.500" y="5.500" width="21" height="15" rx="2"/><circle cx="9" cy="12" r="2.200"/><circle cx="17" cy="12" r="2.200"/><path d="M7 20.500l1.500-3h9l1.500 3"/></svg></button>
+    </div>
+  </div>
   <div class="stage" id="stage">
     <div id="yt"></div>
     <div class="lid"><div class="groove"></div>
@@ -161,7 +190,7 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
           <path d="M30 100v40M33 100v40M36 100v40M39 100v40M42 100v40M45 100v40M48 100v40M51 100v40M54 100v40M57 100v40M60 100v40M63 100v40M66 100v40M69 100v40M72 100v40M75 100v40M78 100v40M81 100v40M84 100v40M87 100v40" stroke="#0E0D0C" stroke-width="2.2" stroke-linecap="round"/><path d="M30 102v36M33 102v36M36 102v36M39 102v36M42 102v36M45 102v36M48 102v36M51 102v36M54 102v36M57 102v36M60 102v36M63 102v36M66 102v36M69 102v36M72 102v36M75 102v36M78 102v36M81 102v36M84 102v36M87 102v36" stroke="#6E6B64" stroke-width=".7"/>
           <rect x="22" y="104.5" width="68" height="31" rx="9" fill="#EBA24A"/><path d="M22 125H90V126.500a9 9 0 0 1-9 9H31a9 9 0 0 1-9-9z" fill="#C67F31"/>
           <path d="M66 109.500H81" stroke="#FFDDAE" stroke-width="2.4" stroke-linecap="round"/><circle cx="81" cy="120" r="2.4" fill="#7A4A17"/>
-          <g id="cuff"><path d="M-6 101Q-20 99 -34 95Q-39 120 -34 146Q-20 141 -6 139z" fill="#FFF3DC" stroke="#8F8773" stroke-width="1.200" stroke-linejoin="round"/>
+          <g id="glove"><g id="cuff"><path d="M-6 101Q-20 99 -34 95Q-39 120 -34 146Q-20 141 -6 139z" fill="#FFF3DC" stroke="#8F8773" stroke-width="1.200" stroke-linejoin="round"/>
             <path d="M-34 95Q-39 120 -34 146L-28 144Q-32.500 120 -28 97z" fill="#E3D6BB" stroke="#8F8773" stroke-width="1"/><path d="M-15 101Q-18 120 -15 140" fill="none" stroke="#CFC4AB" stroke-width="1.400"/></g>
           <g fill="none" stroke="#8F8773" stroke-width="14.5" stroke-linecap="round"><path d="M4 138Q14 153 35 149"/></g><g fill="none" stroke="#F1E5CC" stroke-width="12.3" stroke-linecap="round"><path d="M4 138Q14 153 35 149"/></g>
           <g fill="none" stroke="#8F8773" stroke-width="12.6" stroke-linecap="round"><path d="M20 103Q38 98 53 102"/><path d="M22 114Q42 109 62 112.5"/><path d="M22 125.5Q42 126 61 124.5"/><path d="M18 136Q36 140 51 135.5"/></g>
@@ -169,7 +198,7 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
           <g fill="none" stroke="#FFF3DC" stroke-width="10.4" stroke-linecap="round"><path d="M20 103Q38 98 53 102"/><path d="M22 114Q42 109 62 112.5"/><path d="M22 125.5Q42 126 61 124.5"/><path d="M18 136Q36 140 51 135.5"/></g>
           <path d="M-13 133Q4 142 25 135Q26 139 25 141.500Q4 149 -13 139z" fill="#E3D6BB"/>
           <g stroke="#B5AA92" stroke-width="1.500" stroke-linecap="round"><path d="M-4 109L14 107.500"/><path d="M-5 119.500H15"/><path d="M-4 130L14 131"/></g>
-        </g></g></svg>
+        </g></g></g></svg>
       </div>
       <div class="arm"><svg viewBox="0 0 240 240">
         <g id="trail" fill="none" stroke="#EBA24A" stroke-linecap="round"></g>
@@ -183,6 +212,33 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
           <circle cx="248" cy="22" r="10" fill="#353432" stroke="#EBA24A" stroke-width="2"/><circle cx="248" cy="22" r="3" fill="#EBA24A"/>
         </g></g>
       </svg><div id="grip"></div></div>
+      <div class="tape"><svg viewBox="0 0 330 250">
+        <defs><clipPath id="packClip"><rect x="64" y="67" width="202" height="56" rx="26"/></clipPath><clipPath id="pencilClip"><rect x="-6" y="-12" width="170" height="24" rx="6"/></clipPath></defs>
+        <g id="shell">
+          <rect x="2" y="3" width="326" height="206" rx="13" fill="#1D1C1A" stroke="#6E6B64" stroke-width="1.500"/><path d="M14 5.500H316" stroke="#8F8A7E" stroke-width="1" opacity=".6"/>
+          <path d="M66 208L78 170H252L264 208z" fill="#282624" stroke="#4A4741" stroke-width="1.200"/>
+          <circle cx="104" cy="193" r="6" fill="#0E0D0C"/><circle cx="226" cy="193" r="6" fill="#0E0D0C"/><rect x="137" y="189" width="9" height="9" rx="1.500" fill="#0E0D0C"/><rect x="184" y="189" width="9" height="9" rx="1.500" fill="#0E0D0C"/>
+          <circle cx="13" cy="14" r="4" fill="#4A4741"/><path d="M11 12l4 4" stroke="#1B1A18" stroke-width="1.300"/><circle cx="317" cy="14" r="4" fill="#4A4741"/><path d="M315 12l4 4" stroke="#1B1A18" stroke-width="1.300"/><circle cx="13" cy="198" r="4" fill="#4A4741"/><path d="M11 196l4 4" stroke="#1B1A18" stroke-width="1.300"/><circle cx="317" cy="198" r="4" fill="#4A4741"/><path d="M315 196l4 4" stroke="#1B1A18" stroke-width="1.300"/><circle cx="165" cy="181" r="4" fill="#4A4741"/><path d="M163 179l4 4" stroke="#1B1A18" stroke-width="1.300"/>
+        </g>
+        <rect x="22" y="17" width="286" height="146" rx="7" fill="#FFF3DC"/>
+        <path d="M22 130H308V141H22z" fill="#EBA24A"/><path d="M22 141H308V152H22z" fill="#1F6B57"/><path d="M22 152H308V156a7 7 0 0 1-7 7H29a7 7 0 0 1-7-7z" fill="#A92A3C"/>
+        <rect x="31" y="25" width="25" height="25" rx="3" fill="#A92A3C"/><text id="tapeSide" x="43.500" y="44" text-anchor="middle" font-family="Bricolage Grotesque,system-ui,sans-serif" font-weight="800" font-size="18" fill="#FFF3DC">A</text>
+        <path d="M65 50H298" stroke="#C9BD9F" stroke-width="1.200"/><text id="tapeName" class="label" x="70" y="45">Muzikinis</text>
+        <rect id="tapeWin" x="64" y="67" width="202" height="56" rx="26" fill="#393632"/>
+        <g clip-path="url(#packClip)">
+          <circle id="packL" cx="95" cy="95" r="76" fill="#3B2417" stroke="#6B452E" stroke-width="1.500"/><circle id="packR" cx="235" cy="95" r="30" fill="#3B2417" stroke="#6B452E" stroke-width="1.500"/>
+          <g fill="none" stroke="#54351F" stroke-width=".8"><circle class="ringL" cx="95" cy="95"/><circle class="ringL" cx="95" cy="95"/><circle class="ringR" cx="235" cy="95"/><circle class="ringR" cx="235" cy="95"/></g>
+        </g>
+        <g transform="translate(95 95)"><g id="reelL"><circle r="17.5" fill="#FFF3DC" stroke="#8F8773"/><circle r="12.500" fill="#141311"/><rect x="-1.900" y="-13" width="3.800" height="5.600" rx="1" fill="#FFF3DC" transform="rotate(0)"/><rect x="-1.900" y="-13" width="3.800" height="5.600" rx="1" fill="#FFF3DC" transform="rotate(60)"/><rect x="-1.900" y="-13" width="3.800" height="5.600" rx="1" fill="#FFF3DC" transform="rotate(120)"/><rect x="-1.900" y="-13" width="3.800" height="5.600" rx="1" fill="#FFF3DC" transform="rotate(180)"/><rect x="-1.900" y="-13" width="3.800" height="5.600" rx="1" fill="#FFF3DC" transform="rotate(240)"/><rect x="-1.900" y="-13" width="3.800" height="5.600" rx="1" fill="#FFF3DC" transform="rotate(300)"/></g></g><g transform="translate(235 95)"><g id="reelR"><circle r="17.5" fill="#FFF3DC" stroke="#8F8773"/><circle r="12.500" fill="#141311"/><rect x="-1.900" y="-13" width="3.800" height="5.600" rx="1" fill="#FFF3DC" transform="rotate(0)"/><rect x="-1.900" y="-13" width="3.800" height="5.600" rx="1" fill="#FFF3DC" transform="rotate(60)"/><rect x="-1.900" y="-13" width="3.800" height="5.600" rx="1" fill="#FFF3DC" transform="rotate(120)"/><rect x="-1.900" y="-13" width="3.800" height="5.600" rx="1" fill="#FFF3DC" transform="rotate(180)"/><rect x="-1.900" y="-13" width="3.800" height="5.600" rx="1" fill="#FFF3DC" transform="rotate(240)"/><rect x="-1.900" y="-13" width="3.800" height="5.600" rx="1" fill="#FFF3DC" transform="rotate(300)"/></g></g>
+        <path d="M92 71H226L206 80H100z" fill="#FFF" opacity=".1"/><rect x="64" y="67" width="202" height="56" rx="26" fill="none" stroke="#1B1A18" stroke-width="2.500"/>
+        <g id="pencil" role="slider" aria-label="Pencil: position in the song" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-disabled="true"><g id="nudge"><g clip-path="url(#pencilClip)"><g id="pencilIn">
+          <path d="M19 -6L0 0L19 6z" fill="#EBCB9E"/><path d="M7 -2.200L0 0L7 2.200z" fill="#2A2927"/>
+          <path d="M19 -6Q21.500 -4 19 -2Q22 0 19 2Q21.500 4 19 6H122V-6z" fill="#EBA24A"/><path d="M20 -6H122V-2.500H20z" fill="#F6C680"/><path d="M20 2.500H122V6H20z" fill="#C67F31"/>
+          <rect x="121" y="-6.500" width="13" height="13" fill="#1F6B57"/><path d="M124.500 -6.500V6.500M127.500 -6.500V6.500M130.500 -6.500V6.500" stroke="#35977C" stroke-width="1.200"/>
+          <path d="M134 -6H143a5 5 0 0 1 5 5V1a5 5 0 0 1-5 5H134z" fill="#D2485A"/>
+        </g></g></g></g>
+        <g id="twirl" opacity="0"><use href="#glove"/></g>
+      </svg><div id="pencilGrip"></div></div>
 </div>
     <div id="lens"><i></i><i></i><i></i>
       <div id="cam">
@@ -370,6 +426,9 @@ if (!isBuild) {
   holdable(volDown, -2); holdable(volUp, 2);
   setVol(vol);
 
+  const rnd = (lo, hi) => lo + Math.random() * (hi - lo);
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+
   // Tonearm. 0 degrees = parked beside the record, 11.4 = outer edge, 38.4 = next to the label.
   // It follows the position in the song; dragging it moves the song (see below).
   const armTurn = document.getElementById('armTurn'), trail = document.getElementById('trail');
@@ -398,17 +457,18 @@ if (!isBuild) {
   // Position in the song. Drag the arm to jump: the song moves when the needle is let go.
   // Dropping it on the record also starts a paused song; putting it back beside the record pauses.
   const arm = document.querySelector('.arm'), grip = document.getElementById('grip');
+  const sliders = [armTurn, document.getElementById('pencil')];
   let canSeek = false, dur = 0, pos = 0, seekHold = 0, grabX = 0, grabY = 0, grabArm = 0, moved = false, statusWas = '';
   const mmss = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
   function drawPos(t){
-    pos = t; armFrac = dur ? Math.min(1, t / dur) : 0; moveArm();
-    armTurn.setAttribute('aria-valuenow', Math.round(armFrac * 100)); armTurn.setAttribute('aria-valuetext', mmss(t));
+    pos = t; armFrac = dur ? Math.min(1, t / dur) : 0; moveArm(); runTape();
+    sliders.forEach(el => { el.setAttribute('aria-valuenow', Math.round(armFrac * 100)); el.setAttribute('aria-valuetext', mmss(t)); });
   }
   function setSeek(on){
-    canSeek = on; stage.classList.toggle('ready', on); armTurn.setAttribute('aria-disabled', !on);
-    on ? armTurn.setAttribute('tabindex', '0') : armTurn.removeAttribute('tabindex');
+    canSeek = on; stage.classList.toggle('ready', on); 
+    sliders.forEach(el => { el.setAttribute('aria-disabled', !on); on ? el.setAttribute('tabindex', '0') : el.removeAttribute('tabindex'); });
   }
-  function resetPos(){ dragging = false; stage.classList.remove('held'); seekHold = 0; dur = 0; armOn = false; setSeek(false); drawPos(0); }
+  function resetPos(){ dragging = winding = false; stage.classList.remove('held'); seekHold = 0; dur = 0; armOn = false; setSeek(false); drawPos(0); }
   function updatePos(){
     if (ytReady && current && heard()) {                 // YouTube can report the length late
       dur = player.getDuration() || dur;
@@ -463,17 +523,141 @@ if (!isBuild) {
   grip.addEventListener('pointerup', () => letGo(false));
   grip.addEventListener('pointercancel', () => letGo(true));
   grip.addEventListener('lostpointercapture', () => letGo(true));
-  armTurn.addEventListener('keydown', e => {
+  sliders.forEach(el => el.addEventListener('keydown', e => {
     const step = {ArrowRight: 5, ArrowUp: 5, ArrowLeft: -5, ArrowDown: -5}[e.key];
     if (step && canSeek && !dragging) { e.preventDefault(); seekTo(pos + step); }
+  }));
+
+  // Cassette. The tape moves from the left reel to the right one as the song plays. The pencil lies below;
+  // picked up, it slots into the right reel, and circling the finger winds the song: clockwise = forward.
+  // While a song loads, the gloved hand rewinds the tape with it.
+  const $ = id => document.getElementById(id);
+  const tapeEl = document.querySelector('.tape'), pencil = $('pencil'), pencilIn = $('pencilIn'), pencilGrip = $('pencilGrip'), twirl = $('twirl');
+  const ringL = [...document.querySelectorAll('.ringL')], ringR = [...document.querySelectorAll('.ringR')];
+  const HUB = {x: 235, y: 95}, REST = {x: 91, y: 235, a: -2.5, ins: 0}, TURN = 24;   // TURN = seconds of song per full turn
+  const wrap = d => ((d + 180) % 360 + 360) % 360 - 180;
+  let skin = 'vinyl', tapeRaf = 0, tapeLast = 0, tapeFrac = 0, angL = 0, angR = 0, pose = {...REST};
+  let winding = false, windT = 0, windFrom = 0, windTurn = 0, fingerA = 0, fingerAt = 0;
+  let handIn = 0, phi = 40, twist = null, twists = [], rho = 12;
+  function nextTwists(){                                 // rewinding by hand: uneven twists, short rests, now and then a slip
+    const kind = Math.random(), d = -rnd(170, 480), out = [{d: d, ms: Math.abs(d) * rnd(1, 1.7), rho: rnd(9, 16)}];
+    if (kind < .3) out.push({d: rnd(8, 24), ms: rnd(110, 190), rho: rnd(9, 14)});
+    if (kind > .45) out.push({d: 0, ms: rnd(70, 300), rho: rnd(9, 14)});
+    return out;
+  }
+  function twistBy(dt){
+    let total = 0;
+    while (dt > 0) {
+      if (!twist) { if (!twists.length) twists = nextTwists(); twist = {...twists.shift(), t: 0, done: 0, rho0: rho}; }
+      const step = Math.min(dt, twist.ms - twist.t); twist.t += step; dt -= step;
+      const u = Math.min(1, twist.t / twist.ms), e = u * u * u * (10 - 15 * u + 6 * u * u);
+      total += twist.d * e - twist.done; twist.done = twist.d * e; rho = twist.rho0 + (twist.rho - twist.rho0) * e;
+      if (twist.t >= twist.ms - .01) twist = null;
+    }
+    return total;
+  }
+  function drawTape(now){
+    tapeRaf = 0;
+    if (skin !== 'tape') return;
+    const calm = still.matches, dt = Math.min(50, tapeLast ? now - tapeLast : 16), s = now / 1000; tapeLast = now;
+    const loading = stage.classList.contains('loading'), opening = stage.classList.contains('opening');
+    const ease = (v, goal, ms) => calm || Math.abs(goal - v) < .0005 ? goal : goal + (v - goal) * Math.exp(-dt / ms);
+    // tape on each reel: the area moves over evenly, so the radius goes with the square root
+    tapeFrac = ease(tapeFrac, winding && dur ? windT / dur : armFrac, 170);
+    const rL = Math.sqrt(900 + 4876 * (1 - tapeFrac)), rR = Math.sqrt(900 + 4876 * tapeFrac);
+    $('packL').setAttribute('r', rL.toFixed(2)); $('packR').setAttribute('r', rR.toFixed(2));
+    [ringL, ringR].forEach((g, i) => g.forEach((c, j) => c.setAttribute('r', (22 + ((i ? rR : rL) - 22) * (j ? .78 : .45)).toFixed(1))));
+    // turning
+    handIn = ease(handIn, loading ? 1 : 0, loading ? 130 : 110);
+    let turn = 0;
+    if (winding) { turn = windTurn; windTurn = 0; }
+    else if (loading) { if (!calm && handIn > .75) { turn = twistBy(dt); phi += turn; } }
+    else if ((heard() || opening) && !calm) { const v = 5.1 * dt * (opening ? 6 : 1); angL += v / rL; angR += v / rR; }
+    if (turn) { angR += turn; angL += turn * rR / rL; }
+    $('reelL').setAttribute('transform', 'rotate(' + (angL % 360).toFixed(2) + ')'); $('reelR').setAttribute('transform', 'rotate(' + (angR % 360).toFixed(2) + ')');
+    // the hand holds the far end of the pencil and makes small circles with it
+    const f = phi * Math.PI / 180, shake = calm ? 0 : Math.sin(s * 5.1) * .8;
+    const hx = 64 + rho * Math.cos(f) + shake, hy = 76 + rho * .85 * Math.sin(f) + shake * .6, handA = Math.atan2(hy, hx) * 180 / Math.PI;
+    // pencil
+    const goal = winding ? {...HUB, a: fingerA, ins: 1} : loading ? {...HUB, a: handA, ins: 1} : REST, ms = winding ? 45 : loading ? 70 : 100;
+    pose.x = ease(pose.x, goal.x, ms); pose.y = ease(pose.y, goal.y, ms); pose.ins = ease(pose.ins, goal.ins, ms);
+    pose.a += ease(0, wrap(goal.a - pose.a), ms);
+    pencil.setAttribute('transform', 'translate(' + pose.x.toFixed(2) + ' ' + pose.y.toFixed(2) + ') rotate(' + pose.a.toFixed(2) + ')');
+    pencilIn.setAttribute('transform', 'translate(' + (-21 * pose.ins).toFixed(2) + ' 0)');
+    twirl.setAttribute('opacity', Math.min(1, handIn * 1.6).toFixed(2));
+    if (handIn > .005) {
+      const a = handA * Math.PI / 180, off = 52 + (1 - handIn) * 170 + 1.5 * Math.sin(f * 2);
+      twirl.setAttribute('transform', 'translate(' + (HUB.x + off * Math.cos(a)).toFixed(2) + ' ' + (HUB.y + off * Math.sin(a)).toFixed(2) + ') rotate(' + (handA + 180 + 5 * Math.sin(f + 1)).toFixed(2) + ') scale(.95 -.95) translate(-62 -120)');
+      cuffEl.setAttribute('transform', 'rotate(' + (6 * Math.sin(f + 2.4)).toFixed(2) + ' -6 120)');
+    }
+    const settled = Math.abs(pose.x - goal.x) + Math.abs(pose.y - goal.y) < .1 && Math.abs(wrap(goal.a - pose.a)) < .1 && handIn < .005 && Math.abs(tapeFrac - armFrac) < .001;
+    if (winding || loading || opening || heard() || !settled) runTape(); else tapeLast = 0;
+  }
+  function runTape(){ if (skin === 'tape' && !tapeRaf) tapeRaf = requestAnimationFrame(drawTape); }
+
+  // finger as seen from the right reel, in screen pixels
+  function fromHub(e){
+    const b = tapeEl.getBoundingClientRect(), k = b.width / 330, x = e.clientX - b.left - HUB.x * k, y = e.clientY - b.top - HUB.y * k;
+    return {a: Math.atan2(y, x) * 180 / Math.PI, d: Math.hypot(x, y)};
+  }
+  // on the pencil = within 26 px of it, while it lies in its place
+  function onPencil(e){
+    const b = tapeEl.getBoundingClientRect(), k = b.width / 330, a = pose.a * Math.PI / 180;
+    const x = (e.clientX - b.left) / k - pose.x, y = (e.clientY - b.top) / k - pose.y;
+    const along = x * Math.cos(a) + y * Math.sin(a), side = y * Math.cos(a) - x * Math.sin(a), past = along < 0 ? -along : Math.max(0, along - 148);
+    return pose.ins < .1 && Math.hypot(side, past) * k <= 26;
+  }
+  pencilGrip.addEventListener('pointerdown', e => {
+    if (!canSeek || scanning || dragging || e.button || stage.classList.contains('loading') || !onPencil(e)) return;
+    e.preventDefault(); pencilGrip.setPointerCapture(e.pointerId);
+    dragging = true; moved = false; grabX = e.clientX; grabY = e.clientY;
   });
-  resetPos();
+  pencilGrip.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    const f = fromHub(e);
+    if (!moved) {
+      if (Math.hypot(e.clientX - grabX, e.clientY - grabY) < 6) return;     // a tap does nothing
+      moved = winding = true; statusWas = status.textContent; stage.classList.add('held');
+      windT = windFrom = pos; windTurn = 0; fingerA = f.a; fingerAt = e.timeStamp;
+      status.textContent = mmss(windT); runTape(); return;
+    }
+    if (f.d < 16) return;                                // right over the reel the direction means nothing
+    const d = wrap(f.a - fingerA), fast = Math.abs(d) / Math.max(4, e.timeStamp - fingerAt) / .36;   // turns per second
+    fingerA = f.a; fingerAt = e.timeStamp;
+    const t = Math.max(0, Math.min(dur - 1, windT + d / 360 * TURN * (1 + Math.min(1.5, Math.max(0, fast - .7)))));
+    if (t !== windT) windTurn += d;                      // the reel stops at either end of the tape
+    windT = t; status.textContent = mmss(windT); runTape();
+  });
+  function endWind(cancelled){
+    if (!winding && !(dragging && skin === 'tape')) return;
+    const go = winding && !cancelled && Math.abs(windT - windFrom) >= 1;
+    if (winding) { stage.classList.remove('held'); status.textContent = statusWas; }
+    dragging = winding = false;
+    if (go) seekTo(windT);                               // a paused song stays paused, like a real tape
+    runTape();
+  }
+  pencilGrip.addEventListener('pointerup', () => endWind(false));
+  pencilGrip.addEventListener('pointercancel', () => endWind(true));
+  pencilGrip.addEventListener('lostpointercapture', () => endWind(true));
+
+  // choice of look, remembered on this phone
+  const skinBtns = [...document.querySelectorAll('.skins button')];
+  function setSkin(name){
+    if (dragging) return;
+    skin = name === 'tape' ? 'tape' : 'vinyl';
+    stage.classList.toggle('skin-tape', skin === 'tape');
+    skinBtns.forEach(b => b.setAttribute('aria-pressed', b.dataset.skin === skin));
+    try { localStorage.setItem('muzikinis-skin', skin); } catch(e){}
+    tapeLast = 0; tapeFrac = armFrac; runTape();
+    if (stage.classList.contains('loading')) runHand();
+  }
+  skinBtns.forEach(b => b.addEventListener('click', () => { if (b.dataset.skin !== skin) { setSkin(b.dataset.skin); if (!still.matches) hero().animate({scale: [.86, 1.03, 1], opacity: [0, 1, 1]}, {duration: 380, easing: 'ease-out'}); } }));
+  const hero = () => skin === 'tape' ? tapeEl : groove;
 
   // The cleaning hand. It picks one small movement after another, like a person would: a long wipe,
   // a few quick scrubs, a short rest, or lifting off to start somewhere else. Nothing repeats exactly.
   const sweepEl = document.querySelector('.sweep'), shineEl = document.querySelector('.shine'), brushEl = document.querySelector('.brush');
   const handEl = document.getElementById('hand'), cuffEl = document.getElementById('cuff');
-  const rnd = (lo, hi) => lo + Math.random() * (hi - lo);
   let handRaf = 0, plan = [], from = null, to = null, segStart = 0, lastTurn = 0, lag = 0, handOff = 0;
   // turn = degrees around the record, out = towards the label, tilt = wrist, lift = off the vinyl (0..1)
   function planNext(p){
@@ -494,6 +678,7 @@ if (!isBuild) {
     return steps;
   }
   function drawHand(now){
+    if (skin === 'tape') { handRaf = 0; from = null; return; }
     if (!stage.classList.contains('loading')) { if (!handOff) handOff = now; if (now - handOff > 600) { handRaf = 0; from = null; return; } }
     else handOff = 0;
     if (!from) { from = {turn: rnd(-26, 20), out: -8, tilt: rnd(-6, 6), lift: 1}; plan = [{...from, out: 0, ms: 330}, {...from, out: 0, lift: 0, ms: 150}]; to = plan.shift(); segStart = now; lastTurn = from.turn; lag = 0; }
@@ -511,13 +696,12 @@ if (!isBuild) {
     brushEl.classList.toggle('up', lift > .4);
     handRaf = requestAnimationFrame(drawHand);
   }
-  function runHand(){ if (!handRaf && !matchMedia('(prefers-reduced-motion: reduce)').matches) handRaf = requestAnimationFrame(drawHand); }
+  function runHand(){ runTape(); if (skin === 'vinyl' && !handRaf && !matchMedia('(prefers-reduced-motion: reduce)').matches) handRaf = requestAnimationFrame(drawHand); }
 
   // Sound bars. YouTube doesn't let a page read the song's audio, so these imitate a
   // spectrum: bass bars (left) thump on a beat, mids (centre) sway, highs (right) flicker.
   // Each song gets its own tempo; height follows the volume; they fall when paused.
   const barEls = [...document.querySelectorAll('.bars i')];
-  const still = matchMedia('(prefers-reduced-motion: reduce)');
   const lvl = barEls.map(() => .08), phase = barEls.map(() => Math.random() * 6.28), own = barEls.map(() => .65 + .35 * Math.random());
   let barRaf = 0, bpm = 110, beat0 = 0;
   function songTempo(v){ let h = 0; for (const ch of v) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return 86 + h % 46; }
@@ -585,7 +769,7 @@ if (!isBuild) {
     stage.classList.toggle('playing', heard());
     if (playing) { setLoading(!songOn); if (!songOn) clearTimeout(loadTimer); else status.textContent = 'Playing'; }
     if (heard()) { moveArm(true); updatePos(); }
-    runBars();
+    runBars(); runTape();
   }
   function waitForSong(from){ clearTimeout(resumeTimer); rested = false; quietUntil = 0; songOn = false; startAt = from; loadAt = Date.now(); firstPlay = 0; base = null; if (ytReady) applyVol(); }
   function songStarts(){ songOn = true; high = player.getCurrentTime() || 0; lastMove = Date.now(); beat0 = performance.now() / 1000; applyVol(); showState(); }
@@ -668,6 +852,7 @@ if (!isBuild) {
     if (!c) { deck.textContent = 'Muzikinis'; status.textContent = 'Not a game card'; return; }
     const id = c[2] + (c[1].toLowerCase() === 'muz2dalis' ? ' \u00b7 Part 2' : '');
     deck.textContent = 'Card ' + id;
+    $('tapeName').textContent = 'Card ' + c[2]; $('tapeSide').textContent = c[1].toLowerCase() === 'muz2dalis' ? 'B' : 'A';   // part 1 = side A, part 2 = side B
     const song = SONGS[c[1].toLowerCase()][Number(c[2]) - 1];
     if (!song) { status.textContent = 'Card ' + id + ' is not in the list'; return; }
     const s = song.split('@');
@@ -683,7 +868,7 @@ if (!isBuild) {
   // An interrupted run carries on from wherever the circles are.
   const layers = [...lens.children];                     // red, green, yellow, camera
   function iris(open){
-    const L = lens.getBoundingClientRect(), g = groove.getBoundingClientRect();
+    const L = lens.getBoundingClientRect(), g = (skin === 'tape' ? $('tapeWin') : groove).getBoundingClientRect();
     const x = g.left + g.width / 2 - L.left, y = g.top + g.height / 2 - L.top;
     const full = Math.hypot(Math.max(x, L.width - x), Math.max(y, L.height - y)) + 2;
     const at = rad => 'circle(' + rad + 'px at ' + x + 'px ' + y + 'px)';
@@ -724,7 +909,7 @@ if (!isBuild) {
     if (scanning || !window.Html5Qrcode) return;
     scanning = true;
     const my = ++session;
-    stage.classList.remove('hit'); stage.classList.add('opening'); spinRate(7);
+    stage.classList.remove('hit'); stage.classList.add('opening'); spinRate(7); runTape();
     scanBtn.textContent = 'Cancel'; status.textContent = 'Opening camera';
     setLoading(false);
     if (ytReady && current) player.pauseVideo();
@@ -770,12 +955,14 @@ if (!isBuild) {
       await iris(false);
       if (my !== session) return;
       opened = false; lens.classList.remove('on'); freeze.classList.remove('on');
-      if (!still.matches) groove.animate({scale: [1.1, .97, 1]}, {duration: 420, easing: 'ease-out'});
+      if (!still.matches) hero().animate({scale: [1.1, .97, 1]}, {duration: 420, easing: 'ease-out'});
     }
     stage.classList.remove('opening', 'hit'); spinRate(1);
   }
   scanBtn.addEventListener('click', () => scanning ? stopScan() : startScan());
 
+  resetPos();
+  { let saved = null; try { saved = localStorage.getItem('muzikinis-skin'); } catch(e){} setSkin(params.get('skin') || saved); }
   const direct = params.get('t');
   if (direct) playTrack(direct);
 }
