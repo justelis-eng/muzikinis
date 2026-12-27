@@ -81,26 +81,35 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 /* second look: a cassette. Everything in it is moved by drawTape() */
 .top{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;height:14px}
 .skins{display:flex;gap:2px;margin-right:-8px}
-.skins button{width:46px;height:44px;display:grid;place-items:center;color:var(--dust);opacity:.6;touch-action:manipulation}
+.skins button{width:42px;height:44px;display:grid;place-items:center;color:var(--dust);opacity:.6;touch-action:manipulation}
 .skins button[aria-pressed=true]{color:var(--amber);opacity:1}
 .skins svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7}
-.tape{display:none;position:relative;z-index:2;width:min(84vw,330px);aspect-ratio:330/250;pointer-events:none}
-.skin-tape .tape{display:block}
-.skin-tape .groove,.skin-tape .arm,.skin-tape .wipe{display:none}
-.tape svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;transition:scale .5s cubic-bezier(.2,1.4,.4,1)}
-.opening .tape svg{scale:1.05}
+@media (max-width:359px){.skins button{width:36px}.top .eyebrow{letter-spacing:.12em}}
+.top .eyebrow{white-space:nowrap}
+.tape,.wax{display:none;position:relative;z-index:2;width:min(84vw,330px);aspect-ratio:330/250;pointer-events:none}
+.skin-tape .tape,.skin-wax .wax{display:block}
+:is(.skin-tape,.skin-wax) :is(.groove,.arm,.wipe){display:none}
+:is(.tape,.wax) svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;transition:scale .5s cubic-bezier(.2,1.4,.4,1)}
+.opening :is(.tape,.wax) svg{scale:1.05}
 #shell{filter:drop-shadow(0 9px 9px rgba(0,0,0,.5))}
 #pencil{filter:drop-shadow(2px 4px 2px rgba(0,0,0,.55));transition:filter .2s}
 .held #pencil{filter:drop-shadow(8px 13px 5px rgba(0,0,0,.45))}
-#pencil:focus{outline:none}#pencil:focus-visible{filter:drop-shadow(0 0 4px var(--amber))}
+#pencil:focus,#carriage:focus{outline:none}#carriage:focus-visible{filter:drop-shadow(0 0 4px var(--amber))}#pencil:focus-visible{filter:drop-shadow(0 0 4px var(--amber))}
 #twirl{filter:drop-shadow(5px 9px 5px rgba(0,0,0,.5))}
-/* a small nudge when a song starts, to show that the pencil can be picked up */
-.ready #nudge{animation:nudge .7s .9s ease-in-out}
+/* third look: a wax cylinder phonograph, moved by drawWax() */
+#machine,#horn{filter:drop-shadow(0 8px 8px rgba(0,0,0,.5))}
+#carriage{filter:drop-shadow(1px 2px 1.500px rgba(0,0,0,.6));transition:filter .2s}
+#carriage.up{filter:drop-shadow(4px 10px 4px rgba(0,0,0,.45))}
+#crankHand{filter:drop-shadow(5px 9px 5px rgba(0,0,0,.5))}
+#waxGrip{position:absolute;left:4%;right:12%;top:26%;bottom:32%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.ready #waxGrip{pointer-events:auto}
+/* a small nudge when a song starts, to show that the pencil or the needle can be moved */
+.ready .nudge{animation:nudge .7s .9s ease-in-out}
 @keyframes nudge{0%,100%{transform:none}25%{transform:translate(0,-5px) rotate(-2.5deg)}60%{transform:translate(0,-2px) rotate(2deg)}}
 #pencilGrip{position:absolute;left:12%;right:12%;top:76%;bottom:-10%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .ready #pencilGrip{pointer-events:auto}
 .label{font-family:"Segoe Print","Bradley Hand",cursive;font-size:21px;font-weight:700;fill:#2B4A7A}
-@media (prefers-reduced-motion:reduce){.ready #nudge{animation:none}}
+@media (prefers-reduced-motion:reduce){.ready .nudge{animation:none}}
 .vol{display:flex;align-items:stretch;background:var(--panel);border:1px solid var(--line);border-radius:2px;margin-bottom:12px}
 .vol button{width:60px;user-select:none;-webkit-user-select:none;height:56px;font-size:26px;line-height:1;touch-action:manipulation}
 .vol button:active{background:var(--press)}
@@ -113,7 +122,7 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 .level input::-moz-range-thumb{width:24px;height:24px;border:0;border-radius:50%;background:var(--paper)}
 .level output{width:3ch;text-align:right;font-size:14px;color:var(--dust)}
 /* short screens: lift and shrink the record so it stays clear of the bars */
-@media (max-height:735px){.lid{padding-bottom:92px}.groove,.arm,.wipe{width:min(62vw,240px,max(90px,calc(100dvh - 412px)))}.tape{width:min(84vw,330px,max(120px,calc((100dvh - 412px)*1.32)))}}
+@media (max-height:735px){.lid{padding-bottom:92px}.groove,.arm,.wipe{width:min(62vw,240px,max(90px,calc(100dvh - 412px)))}.tape,.wax{width:min(84vw,330px,max(120px,calc((100dvh - 412px)*1.32)))}}
 .status{position:absolute;bottom:18px;font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:var(--paper);z-index:7;text-shadow:0 1px 5px rgba(14,13,12,.75);text-align:center;padding:0 20px}
 
 /* scan window: the record opens like a lens. Ring colours grow out of the label, then the camera */
@@ -176,6 +185,7 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
   <div class="top">
     <div class="eyebrow" id="deck">Muzikinis</div>
     <div class="skins" role="group" aria-label="Look">
+      <button data-skin="wax" aria-label="Wax cylinder" aria-pressed="false"><svg viewBox="0 0 26 26"><path d="M3.500 14.500h14v7h-14z"/><ellipse cx="17.500" cy="18" rx="2.200" ry="3.500"/><path d="M9 14.500v-3.500q0-3 4-4l8.500-3.500v9.500l-8.500-2.500"/></svg></button>
       <button data-skin="vinyl" aria-label="Record" aria-pressed="true"><svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="10"/><circle cx="13" cy="13" r="3.6"/><circle cx="13" cy="13" r=".6" fill="currentColor"/></svg></button>
       <button data-skin="tape" aria-label="Cassette" aria-pressed="false"><svg viewBox="0 0 26 26"><rect x="2.500" y="5.500" width="21" height="15" rx="2"/><circle cx="9" cy="12" r="2.200"/><circle cx="17" cy="12" r="2.200"/><path d="M7 20.500l1.500-3h9l1.500 3"/></svg></button>
     </div>
@@ -231,7 +241,7 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
         </g>
         <g transform="translate(95 95)"><g id="reelL"><circle r="17.5" fill="#FFF3DC" stroke="#8F8773"/><circle r="12.500" fill="#141311"/><rect x="-1.900" y="-13" width="3.800" height="5.600" rx="1" fill="#FFF3DC" transform="rotate(0)"/><rect x="-1.900" y="-13" width="3.800" height="5.600" rx="1" fill="#FFF3DC" transform="rotate(60)"/><rect x="-1.900" y="-13" width="3.800" height="5.600" rx="1" fill="#FFF3DC" transform="rotate(120)"/><rect x="-1.900" y="-13" width="3.800" height="5.600" rx="1" fill="#FFF3DC" transform="rotate(180)"/><rect x="-1.900" y="-13" width="3.800" height="5.600" rx="1" fill="#FFF3DC" transform="rotate(240)"/><rect x="-1.900" y="-13" width="3.800" height="5.600" rx="1" fill="#FFF3DC" transform="rotate(300)"/></g></g><g transform="translate(235 95)"><g id="reelR"><circle r="17.5" fill="#FFF3DC" stroke="#8F8773"/><circle r="12.500" fill="#141311"/><rect x="-1.900" y="-13" width="3.800" height="5.600" rx="1" fill="#FFF3DC" transform="rotate(0)"/><rect x="-1.900" y="-13" width="3.800" height="5.600" rx="1" fill="#FFF3DC" transform="rotate(60)"/><rect x="-1.900" y="-13" width="3.800" height="5.600" rx="1" fill="#FFF3DC" transform="rotate(120)"/><rect x="-1.900" y="-13" width="3.800" height="5.600" rx="1" fill="#FFF3DC" transform="rotate(180)"/><rect x="-1.900" y="-13" width="3.800" height="5.600" rx="1" fill="#FFF3DC" transform="rotate(240)"/><rect x="-1.900" y="-13" width="3.800" height="5.600" rx="1" fill="#FFF3DC" transform="rotate(300)"/></g></g>
         <path d="M92 71H226L206 80H100z" fill="#FFF" opacity=".1"/><rect x="64" y="67" width="202" height="56" rx="26" fill="none" stroke="#1B1A18" stroke-width="2.500"/>
-        <g id="pencil" role="slider" aria-label="Pencil: position in the song" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-disabled="true"><g id="nudge"><g clip-path="url(#pencilClip)"><g id="pencilIn">
+        <g id="pencil" role="slider" aria-label="Pencil: position in the song" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-disabled="true"><g class="nudge"><g clip-path="url(#pencilClip)"><g id="pencilIn">
           <path d="M19 -6L0 0L19 6z" fill="#EBCB9E"/><path d="M7 -2.200L0 0L7 2.200z" fill="#2A2927"/>
           <path d="M19 -6Q21.500 -4 19 -2Q22 0 19 2Q21.500 4 19 6H122V-6z" fill="#EBA24A"/><path d="M20 -6H122V-2.500H20z" fill="#F6C680"/><path d="M20 2.500H122V6H20z" fill="#C67F31"/>
           <rect x="121" y="-6.500" width="13" height="13" fill="#1F6B57"/><path d="M124.500 -6.500V6.500M127.500 -6.500V6.500M130.500 -6.500V6.500" stroke="#35977C" stroke-width="1.200"/>
@@ -239,6 +249,40 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
         </g></g></g></g>
         <g id="twirl" opacity="0"><use href="#glove"/></g>
       </svg><div id="pencilGrip"></div></div>
+      <div class="wax"><svg viewBox="0 0 330 250">
+        <defs>
+          <linearGradient id="waxShade" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset=".3" stop-color="#FFE3B8" stop-opacity=".3"/><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".7"/></linearGradient>
+          <radialGradient id="hornShade" gradientUnits="userSpaceOnUse" cx="165" cy="64" r="80" gradientTransform="translate(165 64) scale(1 .7) translate(-165 -64)"><stop offset="0" stop-color="#1A0E05"/><stop offset=".16" stop-color="#2E1A0A" stop-opacity=".95"/><stop offset=".6" stop-color="#6B3A12" stop-opacity=".35"/><stop offset="1" stop-color="#FFE3B8" stop-opacity=".12"/></radialGradient>
+          <linearGradient id="waxTrailFade" x2="0" y2="1"><stop offset="0" stop-color="#FFD08A"/><stop offset="1" stop-color="#EBA24A" stop-opacity="0"/></linearGradient>
+          <pattern id="threads" width="3" height="60" patternUnits="userSpaceOnUse"><path d="M1 0V60" stroke="#1C0E05" stroke-width=".9" opacity=".5"/></pattern>
+          <pattern id="screw" width="4" height="8" patternUnits="userSpaceOnUse"><rect width="4" height="8" fill="#8F897C"/><path d="M0 8L2.500 0" stroke="#FFF3DC" stroke-width="1"/></pattern>
+          <clipPath id="waxClip"><path d="M78 124H244a6 26 0 0 1 0 52H78z"/></clipPath>
+        </defs>
+        <g transform="translate(-9 0)">
+        <path id="tube" fill="none" stroke="#7A5A2C" stroke-width="11" stroke-linecap="round"/><path id="tubeHi" fill="none" stroke="#D9A860" stroke-width="3" stroke-linecap="round"/>
+        <g id="horn"><path d="M173.7 62.2L240.3 44.0Q255.5 58.0 240.3 72.0L173.7 65.8z" fill="#D98F3A"/><path d="M173.7 65.8L240.3 72.0Q243.4 89.3 220.2 96.2L171.4 68.9z" fill="#EBA24A"/><path d="M171.4 68.9L220.2 96.2Q210.2 112.2 185.2 110.2L167.3 70.8z" fill="#D98F3A"/><path d="M167.3 70.8L185.2 110.2Q165.0 120.6 144.8 110.2L162.7 70.8z" fill="#EBA24A"/><path d="M162.7 70.8L144.8 110.2Q119.8 112.2 109.8 96.2L158.6 68.9z" fill="#D98F3A"/><path d="M158.6 68.9L109.8 96.2Q86.6 89.3 89.7 72.0L156.3 65.8z" fill="#EBA24A"/><path d="M156.3 65.8L89.7 72.0Q74.5 58.0 89.7 44.0L156.3 62.2z" fill="#D98F3A"/><path d="M156.3 62.2L89.7 44.0Q86.6 26.7 109.8 19.8L158.6 59.1z" fill="#EBA24A"/><path d="M158.6 59.1L109.8 19.8Q119.8 3.8 144.8 5.8L162.7 57.2z" fill="#D98F3A"/><path d="M162.7 57.2L144.8 5.8Q165.0 -4.6 185.2 5.8L167.3 57.2z" fill="#EBA24A"/><path d="M167.3 57.2L185.2 5.8Q210.2 3.8 220.2 19.8L171.4 59.1z" fill="#D98F3A"/><path d="M171.4 59.1L220.2 19.8Q243.4 26.7 240.3 44.0L173.7 62.2z" fill="#EBA24A"/><path d="M173.7 62.2L240.3 44.0M173.7 65.8L240.3 72.0M171.4 68.9L220.2 96.2M167.3 70.8L185.2 110.2M162.7 70.8L144.8 110.2M158.6 68.9L109.8 96.2M156.3 65.8L89.7 72.0M156.3 62.2L89.7 44.0M158.6 59.1L109.8 19.8M162.7 57.2L144.8 5.8M167.3 57.2L185.2 5.8M171.4 59.1L220.2 19.8" stroke="#A8661F" stroke-width="1.400" fill="none"/><path d="M240.3 44.0Q255.5 58.0 240.3 72.0Q243.4 89.3 220.2 96.2Q210.2 112.2 185.2 110.2Q165.0 120.6 144.8 110.2Q119.8 112.2 109.8 96.2Q86.6 89.3 89.7 72.0Q74.5 58.0 89.7 44.0Q86.6 26.7 109.8 19.8Q119.8 3.8 144.8 5.8Q165.0 -4.6 185.2 5.8Q210.2 3.8 220.2 19.8Q243.4 26.7 240.3 44.0z" fill="url(#hornShade)" stroke="#FBD79C" stroke-width="2.600" stroke-linejoin="round"/><ellipse id="hornIn" cx="165" cy="64" rx="9.500" ry="7.500" fill="#0B0704"/></g>
+        <g id="machine">
+          <rect x="28" y="230" width="22" height="9" rx="3" fill="#2B1A0E"/><rect x="262" y="230" width="22" height="9" rx="3" fill="#2B1A0E"/>
+          <rect x="22" y="192" width="268" height="41" rx="4" fill="#64401F"/><path d="M24 201Q90 196 156 202T288 199M24 214Q110 209 176 215T288 212M24 226Q80 222 150 227T288 224" stroke="#4E3017" stroke-width="1.300" fill="none"/>
+          <rect x="14" y="184" width="284" height="11" rx="4" fill="#7E5429"/><path d="M18 187H294" stroke="#A87A45" stroke-width="1.500"/>
+          <path d="M22 225.500H290V227.500H22z" fill="#EBA24A"/><path d="M22 227.500H290V229.500H22z" fill="#1F6B57"/><path d="M22 229.500H290V231.500H22z" fill="#A92A3C"/>
+          <rect x="86" y="198.500" width="140" height="24" rx="3" fill="#FFF3DC" stroke="#EBA24A" stroke-width="1.500"/><text id="waxName" class="label" x="156" y="217" text-anchor="middle" style="font-size:17px">Muzikinis</text>
+          <path d="M48 150H270" stroke="#B9B2A2" stroke-width="6"/>
+          <rect x="40" y="128" width="9" height="44" rx="4" fill="#4A4741" stroke="#8F897C"/><path d="M44.500 130V170" stroke="#8F897C" stroke-width="1.200"/>
+          <path d="M56 106h12v10l4 68H52l4-68z" fill="#C98F3E"/><path d="M58 108h3v8l-3 66h-3l3-66z" fill="#F3C783"/><path d="M256 106h12v10l4 68H252l4-68z" fill="#C98F3E"/><path d="M258 108h3v8l-3 66h-3l3-66z" fill="#F3C783"/>
+        </g>
+        <g clip-path="url(#waxClip)"><rect x="78" y="124" width="172" height="52" fill="#7B4A26"/><g id="waxMarks" fill="#E9B67A"></g><rect x="78" y="124" width="172" height="52" fill="url(#threads)"/>
+          <g id="waxBand"></g><rect id="waxTrail" x="-1" y="131" width="2" height="38" fill="url(#waxTrailFade)" opacity="0"/><rect x="78" y="124" width="172" height="52" fill="url(#waxShade)"/></g>
+        <path d="M244 124a6 26 0 0 1 0 52" fill="none" stroke="#2B1507" stroke-width="1.200"/>
+        <rect x="54" y="108" width="216" height="6" rx="3" fill="url(#screw)" stroke="#4A4741" stroke-width=".8"/>
+        <g id="carriage" role="slider" aria-label="Needle: position in the song" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-disabled="true"><g class="nudge">
+          <path d="M-1.700 120h3.400L.6 135h-1.200z" fill="#FFF3DC"/><rect x="-11" y="103" width="22" height="16" rx="3" fill="#8A6228"/>
+          <circle cy="108" r="15.500" fill="#C98F3E" stroke="#F3C783" stroke-width="1.500"/><circle cy="108" r="11.500" fill="#2A2927" stroke="#6E6B64"/><path d="M-7.500 104.500a8.500 8.500 0 0 1 8-5" stroke="#B9B2A2" stroke-width="1.600" fill="none" stroke-linecap="round"/><circle cy="108" r="3" fill="#EBA24A"/>
+        </g></g>
+        <path d="M290 207H299" stroke="#8F897C" stroke-width="7"/><path id="crankArm" stroke="#C98F3E" stroke-width="6" stroke-linecap="round"/><path id="crankGrip" stroke="#A92A3C" stroke-width="10" stroke-linecap="round"/><path id="crankHi" stroke="#D2485A" stroke-width="3" stroke-linecap="round"/>
+        <g id="crankHand" opacity="0"><use href="#glove"/></g>
+        </g>
+      </svg><div id="waxGrip"></div></div>
 </div>
     <div id="lens"><i></i><i></i><i></i>
       <div id="cam">
@@ -457,18 +501,18 @@ if (!isBuild) {
   // Position in the song. Drag the arm to jump: the song moves when the needle is let go.
   // Dropping it on the record also starts a paused song; putting it back beside the record pauses.
   const arm = document.querySelector('.arm'), grip = document.getElementById('grip');
-  const sliders = [armTurn, document.getElementById('pencil')];
+  const sliders = [armTurn, document.getElementById('pencil'), document.getElementById('carriage')];
   let canSeek = false, dur = 0, pos = 0, seekHold = 0, grabX = 0, grabY = 0, grabArm = 0, moved = false, statusWas = '';
   const mmss = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
   function drawPos(t){
-    pos = t; armFrac = dur ? Math.min(1, t / dur) : 0; moveArm(); runTape();
+    pos = t; armFrac = dur ? Math.min(1, t / dur) : 0; moveArm(); runLook();
     sliders.forEach(el => { el.setAttribute('aria-valuenow', Math.round(armFrac * 100)); el.setAttribute('aria-valuetext', mmss(t)); });
   }
   function setSeek(on){
     canSeek = on; stage.classList.toggle('ready', on); 
     sliders.forEach(el => { el.setAttribute('aria-disabled', !on); on ? el.setAttribute('tabindex', '0') : el.removeAttribute('tabindex'); });
   }
-  function resetPos(){ dragging = winding = false; stage.classList.remove('held'); seekHold = 0; dur = 0; armOn = false; setSeek(false); drawPos(0); }
+  function resetPos(){ dragging = winding = sliding = false; stage.classList.remove('held'); seekHold = 0; dur = 0; armOn = false; setSeek(false); drawPos(0); }
   function updatePos(){
     if (ytReady && current && heard()) {                 // YouTube can report the length late
       dur = player.getDuration() || dur;
@@ -536,7 +580,7 @@ if (!isBuild) {
   const ringL = [...document.querySelectorAll('.ringL')], ringR = [...document.querySelectorAll('.ringR')];
   const HUB = {x: 235, y: 95}, REST = {x: 91, y: 235, a: -2.5, ins: 0}, TURN = 24;   // TURN = seconds of song per full turn
   const wrap = d => ((d + 180) % 360 + 360) % 360 - 180;
-  let skin = 'vinyl', tapeRaf = 0, tapeLast = 0, tapeFrac = 0, angL = 0, angR = 0, pose = {...REST};
+  let skin = 'vinyl', lookRaf = 0, tapeLast = 0, tapeFrac = 0, angL = 0, angR = 0, pose = {...REST};
   let winding = false, windT = 0, windFrom = 0, windTurn = 0, fingerA = 0, fingerAt = 0;
   let handIn = 0, phi = 40, twist = null, twists = [], rho = 12;
   function nextTwists(){                                 // rewinding by hand: uneven twists, short rests, now and then a slip
@@ -557,7 +601,7 @@ if (!isBuild) {
     return total;
   }
   function drawTape(now){
-    tapeRaf = 0;
+    lookRaf = 0;
     if (skin !== 'tape') return;
     const calm = still.matches, dt = Math.min(50, tapeLast ? now - tapeLast : 16), s = now / 1000; tapeLast = now;
     const loading = stage.classList.contains('loading'), opening = stage.classList.contains('opening');
@@ -591,9 +635,9 @@ if (!isBuild) {
       cuffEl.setAttribute('transform', 'rotate(' + (6 * Math.sin(f + 2.4)).toFixed(2) + ' -6 120)');
     }
     const settled = Math.abs(pose.x - goal.x) + Math.abs(pose.y - goal.y) < .1 && Math.abs(wrap(goal.a - pose.a)) < .1 && handIn < .005 && Math.abs(tapeFrac - armFrac) < .001;
-    if (winding || loading || opening || heard() || !settled) runTape(); else tapeLast = 0;
+    if (winding || loading || opening || heard() || !settled) runLook(); else tapeLast = 0;
   }
-  function runTape(){ if (skin === 'tape' && !tapeRaf) tapeRaf = requestAnimationFrame(drawTape); }
+  function runLook(){ if (skin !== 'vinyl' && !lookRaf) lookRaf = requestAnimationFrame(skin === 'tape' ? drawTape : drawWax); }
 
   // finger as seen from the right reel, in screen pixels
   function fromHub(e){
@@ -619,14 +663,14 @@ if (!isBuild) {
       if (Math.hypot(e.clientX - grabX, e.clientY - grabY) < 6) return;     // a tap does nothing
       moved = winding = true; statusWas = status.textContent; stage.classList.add('held');
       windT = windFrom = pos; windTurn = 0; fingerA = f.a; fingerAt = e.timeStamp;
-      status.textContent = mmss(windT); runTape(); return;
+      status.textContent = mmss(windT); runLook(); return;
     }
     if (f.d < 16) return;                                // right over the reel the direction means nothing
     const d = wrap(f.a - fingerA), fast = Math.abs(d) / Math.max(4, e.timeStamp - fingerAt) / .36;   // turns per second
     fingerA = f.a; fingerAt = e.timeStamp;
     const t = Math.max(0, Math.min(dur - 1, windT + d / 360 * TURN * (1 + Math.min(1.5, Math.max(0, fast - .7)))));
     if (t !== windT) windTurn += d;                      // the reel stops at either end of the tape
-    windT = t; status.textContent = mmss(windT); runTape();
+    windT = t; status.textContent = mmss(windT); runLook();
   });
   function endWind(cancelled){
     if (!winding && !(dragging && skin === 'tape')) return;
@@ -634,25 +678,111 @@ if (!isBuild) {
     if (winding) { stage.classList.remove('held'); status.textContent = statusWas; }
     dragging = winding = false;
     if (go) seekTo(windT);                               // a paused song stays paused, like a real tape
-    runTape();
+    runLook();
   }
   pencilGrip.addEventListener('pointerup', () => endWind(false));
   pencilGrip.addEventListener('pointercancel', () => endWind(true));
   pencilGrip.addEventListener('lostpointercapture', () => endWind(true));
 
+  // Wax cylinder. The needle sits on a carriage that travels along the cylinder from left to right;
+  // dragging the carriage moves the song. While a song loads, the gloved hand winds the crank.
+  const waxEl = document.querySelector('.wax'), carriage = $('carriage'), waxGrip = $('waxGrip');
+  const WAX = {left: 96, right: 226, shift: -9};         // carriage positions, and how far the drawing is moved sideways
+  let sliding = false, slideT = 0, slideFrom = 0, slideOff = 0, waxFrac = 0, waxA = 0, waxLift = 1;
+  const waxX = f => WAX.left + (WAX.right - WAX.left) * f;
+  const marks = Array.from({length: 11}, (_, i) => ({a: i * 137.5, x: 94 + (i * 47) % 128, w: 6 + (i * 29) % 22}));
+  $('waxMarks').innerHTML = marks.map(m => '<rect x="' + m.x + '" width="' + m.w + '"/>').join('');
+  $('waxBand').innerHTML = ['var(--amber)', 'var(--green)', 'var(--red)', 'var(--amber)', 'var(--green)', 'var(--red)'].map(c => '<rect x="78" width="9" fill="' + c + '"/><rect x="238" width="14" fill="' + c + '"/>').join('');
+  const markEls = [...$('waxMarks').children], bandEls = [...$('waxBand').children];
+  const wall = a => 150 + 26 * Math.sin(Math.max(-90, Math.min(90, wrap(a))) * Math.PI / 180);   // height on the visible front half
+  function drawWax(now){
+    lookRaf = 0;
+    if (skin !== 'wax') return;
+    const calm = still.matches, dt = Math.min(50, tapeLast ? now - tapeLast : 16), s = now / 1000; tapeLast = now;
+    const loading = stage.classList.contains('loading'), opening = stage.classList.contains('opening');
+    const ease = (v, goal, ms) => calm || Math.abs(goal - v) < .0005 ? goal : goal + (v - goal) * Math.exp(-dt / ms);
+    const goal = sliding && dur ? slideT / dur : armFrac;
+    waxFrac = ease(waxFrac, goal, sliding ? 18 : 190);
+    waxLift = ease(waxLift, heard() && !sliding && Math.abs(goal - waxFrac) < .02 ? 0 : 1, 90);
+    if ((heard() || opening) && !calm) waxA = (waxA + dt * .19 * (opening ? 4 : 1)) % 360;
+    // turning cylinder: marks and coloured ends run down the front and disappear behind
+    marks.forEach((m, i) => {
+      const a = wrap(m.a + waxA), c = Math.cos(a * Math.PI / 180), el = markEls[i];
+      el.setAttribute('y', (wall(a) - 1.1 * c).toFixed(2)); el.setAttribute('height', Math.max(0, 2.2 * c).toFixed(2)); el.setAttribute('opacity', Math.max(0, c * .5).toFixed(2));
+    });
+    for (let i = 0; i < 6; i++) {
+      const mid = wrap(i * 60 + waxA), lo = wall(Math.max(-90, mid - 30)), hi = wall(Math.min(90, mid + 30)), on = Math.abs(mid) < 120;
+      [bandEls[i * 2], bandEls[i * 2 + 1]].forEach(el => { el.setAttribute('y', lo.toFixed(2)); el.setAttribute('height', (on ? Math.max(0, hi - lo) : 0).toFixed(2)); });
+    }
+    // needle, carriage and the tube to the horn
+    const x = waxX(waxFrac), y = -8 * waxLift + (waxLift < .1 && !calm ? .45 * Math.sin(s * 9) * Math.sin(s * 2.3) : 0);
+    carriage.setAttribute('transform', 'translate(' + x.toFixed(2) + ' ' + y.toFixed(2) + ')');
+    carriage.classList.toggle('up', waxLift > .5);
+    $('waxTrail').setAttribute('transform', 'translate(' + x.toFixed(2) + ' 0)'); $('waxTrail').setAttribute('opacity', (1 - waxLift).toFixed(2));
+    const tube = 'M' + x.toFixed(1) + ' ' + (102 + y).toFixed(1) + 'C' + x.toFixed(1) + ' ' + (72 + y).toFixed(1) + ' 165 112 165 74';
+    $('tube').setAttribute('d', tube); $('tubeHi').setAttribute('d', tube);
+    // the horn breathes with the (made-up) beat
+    const spb = 60 / bpm, kick = heard() && !calm ? Math.exp(-((s - beat0) % spb) * 7) * (.3 + .7 * vol / 100) : 0;
+    $('horn').setAttribute('transform', 'translate(165 64) scale(' + (1 + .035 * kick).toFixed(4) + ') translate(-165 -64)');
+    // crank and hand
+    handIn = ease(handIn, loading ? 1 : 0, loading ? 130 : 110);
+    if (loading && !calm && handIn > .75) phi -= twistBy(dt);
+    const f = phi * Math.PI / 180, cx = 300 + 6 * Math.cos(f), cy = 207 + 23 * Math.sin(f);
+    $('crankArm').setAttribute('d', 'M300 207L' + cx.toFixed(1) + ' ' + cy.toFixed(1));
+    $('crankGrip').setAttribute('d', 'M' + (cx + 5).toFixed(1) + ' ' + cy.toFixed(1) + 'h15'); $('crankHi').setAttribute('d', 'M' + (cx + 6).toFixed(1) + ' ' + (cy - 2).toFixed(1) + 'h12');
+    $('crankHand').setAttribute('opacity', Math.min(1, handIn * 1.6).toFixed(2));
+    if (handIn > .005) {
+      const away = (1 - handIn) * 120, turn = 218 + 7 * Math.sin(f + .8) + (calm ? 0 : Math.sin(s * 4.3));
+      $('crankHand').setAttribute('transform', 'translate(' + (cx + 5 + away).toFixed(2) + ' ' + (cy - 3 + away).toFixed(2) + ') rotate(' + turn.toFixed(2) + ') scale(.95 -.95) translate(-60 -120)');
+      cuffEl.setAttribute('transform', 'rotate(' + (8 * Math.sin(f + 2)).toFixed(2) + ' -6 120)');
+    }
+    if (sliding || loading || opening || heard() || handIn > .005 || Math.abs(goal - waxFrac) > .0005 || waxLift < .999) runLook(); else tapeLast = 0;
+  }
+  function onCarriage(e){                                // within 26 px of the needle and its holder
+    const b = waxEl.getBoundingClientRect(), k = b.width / 330, x = (e.clientX - b.left) / k - WAX.shift - waxX(waxFrac), y = (e.clientY - b.top) / k;
+    return Math.hypot(x, y - Math.max(100, Math.min(128, y))) * k <= 26;
+  }
+  const slideTime = e => { const b = waxEl.getBoundingClientRect(); return (e.clientX - slideOff) / (b.width / 330) / (WAX.right - WAX.left) * dur; };
+  waxGrip.addEventListener('pointerdown', e => {
+    if (!canSeek || scanning || dragging || e.button || stage.classList.contains('loading') || !onCarriage(e)) return;
+    e.preventDefault(); waxGrip.setPointerCapture(e.pointerId);
+    dragging = true; moved = false; grabX = e.clientX; grabY = e.clientY;
+  });
+  waxGrip.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    if (!moved) {
+      if (Math.hypot(e.clientX - grabX, e.clientY - grabY) < 6) return;     // a tap does nothing
+      moved = sliding = true; statusWas = status.textContent; stage.classList.add('held');
+      slideFrom = pos; slideOff = grabX - pos / dur * (WAX.right - WAX.left) * waxEl.getBoundingClientRect().width / 330;
+    }
+    slideT = Math.max(0, Math.min(dur - 1, slideTime(e))); status.textContent = mmss(slideT); runLook();
+  });
+  function endSlide(cancelled){
+    if (!dragging || skin !== 'wax') return;
+    const go = sliding && !cancelled && Math.abs(slideT - slideFrom) >= 1;
+    if (sliding) { stage.classList.remove('held'); status.textContent = statusWas; }
+    dragging = sliding = false;
+    if (go) seekTo(slideT);                              // a paused song stays paused
+    runLook();
+  }
+  waxGrip.addEventListener('pointerup', () => endSlide(false));
+  waxGrip.addEventListener('pointercancel', () => endSlide(true));
+  waxGrip.addEventListener('lostpointercapture', () => endSlide(true));
+
   // choice of look, remembered on this phone
   const skinBtns = [...document.querySelectorAll('.skins button')];
   function setSkin(name){
     if (dragging) return;
-    skin = name === 'tape' ? 'tape' : 'vinyl';
-    stage.classList.toggle('skin-tape', skin === 'tape');
+    skin = name === 'tape' || name === 'wax' ? name : 'vinyl';
+    ['tape', 'wax'].forEach(n => stage.classList.toggle('skin-' + n, skin === n));
     skinBtns.forEach(b => b.setAttribute('aria-pressed', b.dataset.skin === skin));
     try { localStorage.setItem('muzikinis-skin', skin); } catch(e){}
-    tapeLast = 0; tapeFrac = armFrac; runTape();
+    cancelAnimationFrame(lookRaf); lookRaf = 0; handIn = 0;
+    tapeLast = 0; tapeFrac = waxFrac = armFrac; waxLift = 1; runLook();
     if (stage.classList.contains('loading')) runHand();
   }
   skinBtns.forEach(b => b.addEventListener('click', () => { if (b.dataset.skin !== skin) { setSkin(b.dataset.skin); if (!still.matches) hero().animate({scale: [.86, 1.03, 1], opacity: [0, 1, 1]}, {duration: 380, easing: 'ease-out'}); } }));
-  const hero = () => skin === 'tape' ? tapeEl : groove;
+  const hero = () => skin === 'tape' ? tapeEl : skin === 'wax' ? waxEl : groove;
 
   // The cleaning hand. It picks one small movement after another, like a person would: a long wipe,
   // a few quick scrubs, a short rest, or lifting off to start somewhere else. Nothing repeats exactly.
@@ -678,7 +808,7 @@ if (!isBuild) {
     return steps;
   }
   function drawHand(now){
-    if (skin === 'tape') { handRaf = 0; from = null; return; }
+    if (skin !== 'vinyl') { handRaf = 0; from = null; return; }
     if (!stage.classList.contains('loading')) { if (!handOff) handOff = now; if (now - handOff > 600) { handRaf = 0; from = null; return; } }
     else handOff = 0;
     if (!from) { from = {turn: rnd(-26, 20), out: -8, tilt: rnd(-6, 6), lift: 1}; plan = [{...from, out: 0, ms: 330}, {...from, out: 0, lift: 0, ms: 150}]; to = plan.shift(); segStart = now; lastTurn = from.turn; lag = 0; }
@@ -696,7 +826,7 @@ if (!isBuild) {
     brushEl.classList.toggle('up', lift > .4);
     handRaf = requestAnimationFrame(drawHand);
   }
-  function runHand(){ runTape(); if (skin === 'vinyl' && !handRaf && !matchMedia('(prefers-reduced-motion: reduce)').matches) handRaf = requestAnimationFrame(drawHand); }
+  function runHand(){ runLook(); if (skin === 'vinyl' && !handRaf && !matchMedia('(prefers-reduced-motion: reduce)').matches) handRaf = requestAnimationFrame(drawHand); }
 
   // Sound bars. YouTube doesn't let a page read the song's audio, so these imitate a
   // spectrum: bass bars (left) thump on a beat, mids (centre) sway, highs (right) flicker.
@@ -769,7 +899,7 @@ if (!isBuild) {
     stage.classList.toggle('playing', heard());
     if (playing) { setLoading(!songOn); if (!songOn) clearTimeout(loadTimer); else status.textContent = 'Playing'; }
     if (heard()) { moveArm(true); updatePos(); }
-    runBars(); runTape();
+    runBars(); runLook();
   }
   function waitForSong(from){ clearTimeout(resumeTimer); rested = false; quietUntil = 0; songOn = false; startAt = from; loadAt = Date.now(); firstPlay = 0; base = null; if (ytReady) applyVol(); }
   function songStarts(){ songOn = true; high = player.getCurrentTime() || 0; lastMove = Date.now(); beat0 = performance.now() / 1000; applyVol(); showState(); }
@@ -852,7 +982,7 @@ if (!isBuild) {
     if (!c) { deck.textContent = 'Muzikinis'; status.textContent = 'Not a game card'; return; }
     const id = c[2] + (c[1].toLowerCase() === 'muz2dalis' ? ' \u00b7 Part 2' : '');
     deck.textContent = 'Card ' + id;
-    $('tapeName').textContent = 'Card ' + c[2]; $('tapeSide').textContent = c[1].toLowerCase() === 'muz2dalis' ? 'B' : 'A';   // part 1 = side A, part 2 = side B
+    $('waxName').textContent = 'Card ' + id; $('tapeName').textContent = 'Card ' + c[2]; $('tapeSide').textContent = c[1].toLowerCase() === 'muz2dalis' ? 'B' : 'A';   // part 1 = side A, part 2 = side B
     const song = SONGS[c[1].toLowerCase()][Number(c[2]) - 1];
     if (!song) { status.textContent = 'Card ' + id + ' is not in the list'; return; }
     const s = song.split('@');
@@ -868,7 +998,7 @@ if (!isBuild) {
   // An interrupted run carries on from wherever the circles are.
   const layers = [...lens.children];                     // red, green, yellow, camera
   function iris(open){
-    const L = lens.getBoundingClientRect(), g = (skin === 'tape' ? $('tapeWin') : groove).getBoundingClientRect();
+    const L = lens.getBoundingClientRect(), g = (skin === 'tape' ? $('tapeWin') : skin === 'wax' ? $('hornIn') : groove).getBoundingClientRect();
     const x = g.left + g.width / 2 - L.left, y = g.top + g.height / 2 - L.top;
     const full = Math.hypot(Math.max(x, L.width - x), Math.max(y, L.height - y)) + 2;
     const at = rad => 'circle(' + rad + 'px at ' + x + 'px ' + y + 'px)';
@@ -909,7 +1039,7 @@ if (!isBuild) {
     if (scanning || !window.Html5Qrcode) return;
     scanning = true;
     const my = ++session;
-    stage.classList.remove('hit'); stage.classList.add('opening'); spinRate(7); runTape();
+    stage.classList.remove('hit'); stage.classList.add('opening'); spinRate(7); runLook();
     scanBtn.textContent = 'Cancel'; status.textContent = 'Opening camera';
     setLoading(false);
     if (ytReady && current) player.pauseVideo();
